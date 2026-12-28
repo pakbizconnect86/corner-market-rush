@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Corner Market Rush</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+:root{color-scheme:light}body{background:#bfe8ff}canvas{outline:0}
+html,body{height:100%;overflow:hidden;touch-action:none;font:600 15px system-ui,sans-serif;color:#17332b}
+canvas{display:block}
+#hud{position:fixed;z-index:3;top:env(safe-area-inset-top);left:0;right:0;display:none;gap:7px;padding:10px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.tag{background:#fff;border:1px solid #d9e8df;border-bottom:4px solid #ffc83d;border-radius:10px;padding:7px 11px;box-shadow:0 3px 12px #17332b20;font-size:clamp(11px,2.7vw,14px)}
+#hud button{pointer-events:auto;margin-left:auto;width:auto}#hud button+button{margin-left:0}
+button{font:inherit;font-weight:800;background:linear-gradient(180deg,#ffdb68,#ffc83d);border:1px solid #e4a91a;border-bottom:4px solid #bd8100;border-radius:10px;padding:11px 14px;cursor:pointer;color:#17332b;width:100%;box-shadow:0 3px 10px #17332b18;transition:filter .15s,transform .15s}
+button:hover{filter:brightness(1.04)}
+button:active{transform:translateY(2px)}button:disabled{opacity:.45}
+#tip,#act{position:fixed;left:50%;transform:translateX(-50%);display:none;text-align:center}
+#tip{z-index:4;top:calc(92px + env(safe-area-inset-top));width:min(92%,460px);background:#17332b;color:#fff;border:1px solid #ffffff30;border-radius:12px;padding:10px 14px;box-shadow:0 6px 22px #0003;pointer-events:none}
+#act{z-index:5;bottom:calc(20px + env(safe-area-inset-bottom));width:min(70%,320px);min-height:52px;font-size:16px}
+#joy{z-index:4;position:fixed;width:100px;height:100px;border:3px solid #fff;border-radius:50%;background:#17332b35;box-shadow:0 3px 18px #0003;display:none;pointer-events:none}
+#ov{z-index:10;position:fixed;inset:0;display:flex;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(135deg,#0d5c4aeF,#123d35d9)}
+#card{margin:auto;width:min(100%,440px);background:linear-gradient(145deg,#ffffff,#eff8f1);border:1px solid #ffffffb8;border-radius:20px;padding:clamp(20px,5vw,30px);display:grid;gap:13px;text-align:center;box-shadow:0 22px 70px #001b1580;animation:in .25s}
+#card p{line-height:1.5;color:#49645b}
+#card h1{font-size:clamp(30px,8vw,42px);line-height:1.02;letter-spacing:-1.5px;text-shadow:0 2px 0 #fff}
+@keyframes in{from{opacity:0;transform:scale(.94)}}
+h1{font:900 36px/1 "Arial Black",system-ui;color:#e8432e}
+label{display:flex;align-items:center;justify-content:space-between;gap:10px}input{flex:1;accent-color:#0d8a66}
+@media(max-width:520px){#hud{gap:5px;padding:7px}#hud .tag{padding:6px 8px}#hud button{padding:8px 10px;font-size:12px}#hud .tag:nth-child(3){flex-basis:100%;order:3}#hud button{margin-left:0!important}#tip{top:125px}}
+</style></head><body>
+<div id="hud"></div><div id="tip"></div><button id="act"></button><div id="joy"></div>
+<div id="ov"><div id="card"><h1>Corner Market Rush</h1><p>Loading the store…</p></div></div>
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js"></script></body></html>
