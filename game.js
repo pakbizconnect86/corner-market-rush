@@ -36,10 +36,20 @@ function sign(text,w,x,y,z,par=scene){const c=document.createElement('canvas');c
 for(let x=-9;x<9;x+=1.5)for(let z=-10.5;z<9;z+=1.5)box(1.48,.1,1.48,(Math.round((x+z)/1.5)&1)?0xf3ead8:0xe2d5bd,x+.75,-.05,z+.75);
 [[18,4,.3,0,-10.6],[.3,4,20,-9.1,-.7],[.3,4,20,9.1,-.7],[7,4,.3,-5.5,9.2],[7,4,.3,5.5,9.2]].forEach(a=>box(a[0],a[1],a[2],0x8fd3c1,a[3],2,a[4]));
 for(let x=-6;x<=6;x+=4)for(let z=-7;z<=5;z+=4)box(1.6,.08,.35,0xffffff,x,3.9,z).material=new THREE.MeshBasicMaterial({color:0xffffff});
-sign('CORNER MARKET',7,0,3,-10.4);
+// storefront detailing: warm trim, entrance frame and bright display windows
+box(18,.16,.22,0xf2b84b,0,3.92,-10.38);
+box(2.8,2.15,.08,0x6ec8d5,-6.1,1.85,-10.38);
+box(2.8,2.15,.08,0x6ec8d5,6.1,1.85,-10.38);
+box(.12,2.3,.16,0xf5d58a,-4.55,1.85,-10.25);
+box(.12,2.3,.16,0xf5d58a,4.55,1.85,-10.25);
+sign('CORNER MARKET',7.5,0,3.25,-10.2);
 const barrier=box(17.8,.9,.2,0xe8432e,0,.6,-3.6),closed=sign('EXPAND STORE IN UPGRADES',5,0,1.5,-3.45);
-// register
-box(2.4,1,.8,0x0d5c4a,6,.5,4.2);box(2.5,.1,.9,0xffc83d,6,1.05,4.2);box(.5,.35,.1,0x222831,6.5,1.4,4.4);sign('CHECKOUT',2,6,2.6,4.2);
+// upgraded checkout counter
+box(2.7,1.05,1,0x123f38,6,.52,4.2);box(2.78,.13,1.08,0xf4b942,6,1.1,4.2);
+box(2.45,.07,.9,0x197765,6,1.19,4.2);box(.62,.4,.12,0x172b35,6.55,1.48,4.48);
+box(.5,.27,.035,0x73d9e8,6.55,1.49,4.55);box(.24,.08,.18,0x222831,5.55,1.28,4.5);
+box(.35,.06,.3,0xd9e6e3,5.55,1.34,4.5);sign('CHECKOUT',2.4,6,2.65,4.2);
+box(.18,.18,.18,0xffd166,4.65,1.22,4.45);
 const clerk=person(0x3366cc);clerk.position.set(6,0,5.2);clerk.rotation.y=Math.PI;
 
 const shelves=P.map((p,i)=>{const g=new THREE.Group,x=-6+(i%4)*4,z=i<4?-1.8:-6.8;g.position.set(x,0,z);scene.add(g);
@@ -47,7 +57,21 @@ box(2.6,2,.15,0x9a6b45,0,1,-.4,g);[.35,1,1.65].forEach(y=>box(2.6,.08,.85,0xc995
 const items=[];for(let n=0;n<15;n++){const round=i===0||i===3;items.push(box(.3,round?.3:.42,.3,p[5],-1+(n%5)*.5,.58+(2-(n/5|0))*.65-(round?.06:0),.1,g,round?ball:geo))}
 const label=sign(p[0]+'  $'+p[2],1.8,0,2.3,0,g);return{g,x,z,items,label}});
 
-function person(c){const g=new THREE.Group;scene.add(g);g.legs=[-.14,.14].map(x=>box(.2,.6,.22,0x2b3a55,x,.3,0,g));box(.6,.7,.36,c,0,.95,0,g);box(.46,.46,.46,[0xf1c9a5,0xc68a5e,0x8d5a3b][R()*3|0],0,1.55,0,g,ball);[-.1,.1].forEach(x=>box(.07,.07,.05,0x222222,x,1.6,.21,g));return g}
+function person(c){
+const g=new THREE.Group;scene.add(g);
+const skin=[0xf1c9a5,0xc68a5e,0x8d5a3b][R()*3|0],dark=0x30251f;
+const head=new THREE.SphereGeometry(.27,16,12),small=new THREE.SphereGeometry(.07,10,8);
+g.legs=[-.16,.16].map(x=>{const l=box(.19,.57,.22,0x26364d,x,.34,0,g);box(.23,.13,.34,0x252525,x,.075,.055,g);return l});
+box(.57,.67,.34,c,0,.98,0,g);
+box(.59,.16,.36,0xffffff,0,1.22,0,g);
+box(.17,.2,.19,skin,0,1.42,0,g);
+box(.49,.27,.49,skin,0,1.72,0,g,head);
+box(.51,.16,.5,dark,0,1.89,-.015,g,head);
+box(.53,.12,.51,dark,0,1.82,0,g);
+[-.105,.105].forEach(x=>{box(.055,.065,.035,0xffffff,x,1.73,.226,g);box(.026,.04,.02,0x242424,x,1.73,.247,g)});
+box(.055,.07,.06,skin,0,1.65,.245,g,small);
+g.arms=[-.39,.39].map((x,i)=>{const a=box(.17,.52,.19,c,x,1.01,0,g);a.rotation.z=i?-.12:.12;box(.19,.16,.2,skin,x*1.08,.72,.015,g,small);return a});
+return g}
 
 function refresh(){shelves.forEach((s,i)=>{s.g.visible=S.owned.includes(i);s.items.forEach((m,n)=>m.visible=n<S.stock[i])});barrier.visible=closed.visible=!S.big}
 
