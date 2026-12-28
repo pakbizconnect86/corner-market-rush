@@ -26,15 +26,15 @@ call(s=>s.game.addSettingsChangeListener(x=>{muted=x.muteAudio;vol()}));
 // scene
 const ren=new THREE.WebGLRenderer({antialias:devicePixelRatio<2,powerPreference:'high-performance'});
 ren.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(ren.domElement);
-const scene=new THREE.Scene;scene.background=new THREE.Color(0xbfe8ff);
+const scene=new THREE.Scene;scene.background=new THREE.Color(0xb5dfe9);
 const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.rotation.order='YXZ';
-scene.add(new THREE.HemisphereLight(0xffffff,0x88776a,.85));const sun=new THREE.DirectionalLight(0xfff0d0,.45);sun.position.set(4,9,6);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xfff7e8,0x5c756a,1.05));const sun=new THREE.DirectionalLight(0xffe2b0,.7);sun.position.set(4,9,6);scene.add(sun);
 const mats={},mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
 const geo=new THREE.BoxGeometry(1,1,1),ball=new THREE.SphereGeometry(.5,10,8);
 function box(w,h,d,c,x,y,z,par=scene,g=geo){const m=new THREE.Mesh(g,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);par.add(m);return m}
-function sign(text,w,x,y,z,par=scene){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#0d5c4a';g.fillRect(0,0,512,128);g.fillStyle='#fff';g.font='bold 60px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,66,490);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));m.position.set(x,y,z);par.add(m);return m}
-for(let x=-9;x<9;x+=1.5)for(let z=-10.5;z<9;z+=1.5)box(1.48,.1,1.48,(Math.round((x+z)/1.5)&1)?0xf3ead8:0xe2d5bd,x+.75,-.05,z+.75);
-[[18,4,.3,0,-10.6],[.3,4,20,-9.1,-.7],[.3,4,20,9.1,-.7],[7,4,.3,-5.5,9.2],[7,4,.3,5.5,9.2]].forEach(a=>box(a[0],a[1],a[2],0x8fd3c1,a[3],2,a[4]));
+function sign(text,w,x,y,z,par=scene){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#174b3e';g.fillRect(0,0,512,128);g.fillStyle='#f4bd4c';g.fillRect(0,0,512,9);g.fillStyle='#fffdf2';g.font='900 58px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,68,480);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));m.position.set(x,y,z);par.add(m);return m}
+for(let x=-9;x<9;x+=1.5)for(let z=-10.5;z<9;z+=1.5)box(1.48,.1,1.48,(Math.round((x+z)/1.5)&1)?0xf6efd9:0xd8e6d7,x+.75,-.05,z+.75);
+[[18,4,.3,0,-10.6],[.3,4,20,-9.1,-.7],[.3,4,20,9.1,-.7],[7,4,.3,-5.5,9.2],[7,4,.3,5.5,9.2]].forEach(a=>box(a[0],a[1],a[2],0x6caa91,a[3],2,a[4]));
 for(let x=-6;x<=6;x+=4)for(let z=-7;z<=5;z+=4)box(1.6,.08,.35,0xffffff,x,3.9,z).material=new THREE.MeshBasicMaterial({color:0xffffff});
 // storefront detailing: warm trim, entrance frame and bright display windows
 box(18,.16,.22,0xf2b84b,0,3.92,-10.38);
@@ -53,7 +53,7 @@ box(.18,.18,.18,0xffd166,4.65,1.22,4.45);
 const clerk=person(0x3366cc);clerk.position.set(6,0,5.2);clerk.rotation.y=Math.PI;
 
 const shelves=P.map((p,i)=>{const g=new THREE.Group,x=-6+(i%4)*4,z=i<4?-1.8:-6.8;g.position.set(x,0,z);scene.add(g);
-box(2.6,2,.15,0x9a6b45,0,1,-.4,g);[.35,1,1.65].forEach(y=>box(2.6,.08,.85,0xc99566,0,y,0,g));
+box(2.6,2,.15,0x70452f,0,1,-.4,g);[.35,1,1.65].forEach(y=>box(2.6,.08,.85,0xd9a66b,0,y,0,g));
 const items=[];for(let n=0;n<15;n++){const round=i===0||i===3;items.push(box(.3,round?.3:.42,.3,p[5],-1+(n%5)*.5,.58+(2-(n/5|0))*.65-(round?.06:0),.1,g,round?ball:geo))}
 const label=sign(p[0]+'  $'+p[2],1.8,0,2.3,0,g);return{g,x,z,items,label}});
 
