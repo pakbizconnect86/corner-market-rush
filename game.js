@@ -61,6 +61,24 @@ box(2.45,.07,.9,0x197765,6,1.19,4.2);box(.62,.4,.12,0x172b35,6.55,1.48,4.48);
 box(.5,.27,.035,0x73d9e8,6.55,1.49,4.55);box(.24,.08,.18,0x222831,5.55,1.28,4.5);
 box(.35,.06,.3,0xd9e6e3,5.55,1.34,4.5);sign('CHECKOUT',2.4,6,2.65,4.2);
 box(.18,.18,.18,0xffd166,4.65,1.22,4.45);
+// premium checkout details: conveyor, scanner, customer display and bag station
+const belt=box(1.08,.055,.72,0x253b3b,5.45,1.205,4.18);
+for(let z=3.91;z<=4.42;z+=.13){const roller=box(.045,.025,.68,0x9eb7ad,5.45,1.245,z);roller.rotation.z=0}
+box(.42,.045,.46,0x273b42,6.42,1.235,4.18);
+const scanner=box(.25,.055,.22,0x19282c,5.98,1.27,4.49);
+const scanGlass=box(.17,.018,.12,0xff544c,5.98,1.31,4.49);scanGlass.material=new THREE.MeshBasicMaterial({color:0xff554e});
+box(.34,.22,.28,0x243b43,7.05,1.28,4.43);
+box(.27,.14,.025,0x7fe0dc,7.05,1.31,4.57);
+sign('PAY HERE',1.05,7.05,1.9,4.2);
+box(.35,.12,.28,0xe9eee8,5.05,1.27,4.38);
+box(.22,.018,.16,0x26343a,5.05,1.34,4.38);
+box(.28,.36,.22,0x5b4334,7.12,.82,4.05);
+box(.31,.06,.26,0xf2bd48,7.12,1.02,4.05);
+for(let i=0;i<3;i++){const bag=box(.2,.32,.16,0xe9f2e8,6.65+i*.25,.77,3.87);bag.rotation.z=(i-1)*.08}
+box(.12,.18,.1,0x304f4b,6.1,1.47,4.53);
+const customerScreen=sign('WELCOME!',1.2,6.1,1.78,4.58);
+customerScreen.rotation.y=Math.PI;
+
 const clerk=person(0x3366cc);clerk.position.set(6,0,5.2);clerk.rotation.y=Math.PI;
 
 const shelves=P.map((p,i)=>{const g=new THREE.Group,x=-6+(i%4)*4,z=i<4?-1.8:-6.8;g.position.set(x,0,z);scene.add(g);
