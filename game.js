@@ -59,19 +59,53 @@ const label=sign(p[0]+'  $'+p[2],1.8,0,2.3,0,g);return{g,x,z,items,label}});
 
 function person(c){
 const g=new THREE.Group;scene.add(g);
-const skin=[0xf1c9a5,0xc68a5e,0x8d5a3b][R()*3|0],dark=0x30251f;
-const head=new THREE.SphereGeometry(.27,16,12),small=new THREE.SphereGeometry(.07,10,8);
-g.legs=[-.16,.16].map(x=>{const l=box(.19,.57,.22,0x26364d,x,.34,0,g);box(.23,.13,.34,0x252525,x,.075,.055,g);return l});
-box(.57,.67,.34,c,0,.98,0,g);
-box(.59,.16,.36,0xffffff,0,1.22,0,g);
-box(.17,.2,.19,skin,0,1.42,0,g);
-box(.49,.27,.49,skin,0,1.72,0,g,head);
-box(.51,.16,.5,dark,0,1.89,-.015,g,head);
-box(.53,.12,.51,dark,0,1.82,0,g);
-[-.105,.105].forEach(x=>{box(.055,.065,.035,0xffffff,x,1.73,.226,g);box(.026,.04,.02,0x242424,x,1.73,.247,g)});
-box(.055,.07,.06,skin,0,1.65,.245,g,small);
-g.arms=[-.39,.39].map((x,i)=>{const a=box(.17,.52,.19,c,x,1.01,0,g);a.rotation.z=i?-.12:.12;box(.19,.16,.2,skin,x*1.08,.72,.015,g,small);return a});
-return g}
+const skin=[0xf2c6a0,0xc9875b,0x9b6548,0xe0a77d][R()*4|0];
+const hair=[0x30231e,0x17191e,0x6a4027,0x4b3026][R()*4|0];
+const sphere=(r,sc,x,y,z,col)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(col));m.scale.set(sc[0],sc[1],sc[2]);m.position.set(x,y,z);g.add(m);return m};
+const cyl=(rt,rb,h,x,y,z,col)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),mat(col));m.position.set(x,y,z);g.add(m);return m};
+// legs, socks and chunky trainers
+g.legs=[-.17,.17].map((x,i)=>{
+ const l=box(.2,.55,.23,0x26364d,x,.39,0,g);
+ box(.22,.12,.24,0xe8e8e8,x,.13,.01,g);
+ const shoe=box(.27,.14,.4,0x252b35,x,.075,.09,g);shoe.rotation.x=-.06;
+ box(.2,.025,.18,0xffffff,x,.145,.2,g);
+ return l
+});
+// shaped torso, neck and layered clothing
+const body=box(.62,.69,.37,c,0,1.02,0,g);body.rotation.z=.015;
+cyl(.115,.12,.16,0,1.42,0,skin);
+box(.63,.12,.39,0xf5f2e9,0,1.31,.005,g);
+const jacket=box(.12,.48,.025,0xf0c45a,0,1.02,.2,g);
+for(let y=1.12;y>.82;y-=.13)sphere(.025,[1,1,1],0,y,.22,0x25313b);
+// shoulders, sleeves, arms and hands
+g.arms=[-.39,.39].map((x,i)=>{
+ const a=box(.19,.48,.22,c,x,1.03,0,g);a.rotation.z=i?-.1:.1;
+ sphere(.115,[.9,1.05,.9],x*1.08,.75,.015,skin);
+ return a
+});
+// head and ears
+sphere(.31,[.88,1.08,.83],0,1.72,0,skin);
+sphere(.075,[1,.95,.8],-.285,1.73,0,skin);
+sphere(.075,[1,.95,.8],.285,1.73,0,skin);
+// hair cap, side locks and fringe
+sphere(.305,[.98,.55,.91],0,1.91,-.015,hair);
+sphere(.105,[1,1.4,1],-.25,1.78,-.01,hair);
+sphere(.105,[1,1.4,1],.25,1.78,-.01,hair);
+sphere(.23,[1.2,.38,.5],0,1.91,.205,hair);
+// expressive eyes, brows, nose and smile
+[-.105,.105].forEach(x=>{
+ sphere(.052,[1,.9,.45],x,1.75,.258,0xffffff);
+ sphere(.027,[1,1,.5],x,1.75,.282,0x27313b);
+ sphere(.055,[1,.35,.45],x,1.83,.255,hair);
+});
+sphere(.045,[.8,1.3,.8],0,1.67,.29,skin);
+const smile=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,6,12,Math.PI),mat(0x7b3c35));
+smile.position.set(0,1.61,.27);smile.rotation.z=Math.PI;g.add(smile);
+// little shirt badge gives shoppers a finished uniform-like detail
+box(.13,.12,.025,0xf7e7b1,-.18,1.17,.2,g);
+sphere(.025,[1,1,1],-.18,1.17,.22,0xe65b45);
+return g
+}
 
 function refresh(){shelves.forEach((s,i)=>{s.g.visible=S.owned.includes(i);s.items.forEach((m,n)=>m.visible=n<S.stock[i])});barrier.visible=closed.visible=!S.big}
 
