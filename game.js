@@ -8,7 +8,7 @@ call(s=>s.game.loadingStart());
 
 // name, emoji, sell price, restock cost, unlock price, colour
 const P=[['Apples','🍎',4,1,0,0xe8432e],['Bread','🍞',6,2,0,0xd99a4e],['Milk','🥛',8,3,60,0xf4f8ff],['Eggs','🥚',10,4,120,0xf2dfb3],['Cereal','🥣',14,6,220,0xff8a1f],['Juice','🧃',17,7,320,0x9bd13a],['Cheese','🧀',22,9,450,0xffd21f],['Chocolate','🍫',28,11,600,0x6b3a24]];
-const fresh=()=>({level:1,coins:40,owned:[0,1],stock:[6,6,0,0,0,0,0,0],cap:0,big:0,cashier:0,restocker:0,tut:0,music:.4,sfx:.7});
+const fresh=()=>({level:1,coins:40,owned:[0,1],stock:[6,6,0,0,0,0,0,0],cap:0,big:0,cashier:0,restocker:0,manager:0,tut:0,music:.4,sfx:.7});
 const store={get:k=>{try{return (sdk?sdk.data:localStorage).getItem(k)}catch(e){return null}},set:(k,v)=>{try{(sdk?sdk.data:localStorage).setItem(k,v)}catch(e){}}};
 let S=fresh();try{Object.assign(S,JSON.parse(store.get('cmr')||'{}'))}catch(e){} S.day=Math.max(1,Number(S.day)||1);
 const save=()=>store.set('cmr',JSON.stringify(S));
@@ -33,7 +33,7 @@ const mats={},mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}))
 const geo=new THREE.BoxGeometry(1,1,1),ball=new THREE.SphereGeometry(.5,10,8),sphereGeometryCache={},cylinderGeometryCache={};
 function box(w,h,d,c,x,y,z,par=scene,g=geo){const m=new THREE.Mesh(g,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);par.add(m);return m}
 function sign(text,w,x,y,z,par=scene){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#123f35';g.fillRect(0,0,512,128);g.fillStyle='#f4bd4c';g.fillRect(0,0,512,10);g.fillStyle='#fffdf2';g.font='950 56px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,68,480);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));m.position.set(x,y,z);par.add(m);return m}
-for(let x=-9;x<9;x+=1.5)for(let z=-10.5;z<22.5;z+=1.5)box(1.48,.1,1.48,(Math.round((x+z)/1.5)&1)?0xf6efd9:0xd8e6d7,x+.75,-.05,z+.75);
+for(let x=-12;x<12;x+=1.5)for(let z=-10.5;z<22.5;z+=1.5)box(1.48,.1,1.48,(Math.round((x+z)/1.5)&1)?0xf6efd9:0xd8e6d7,x+.75,-.05,z+.75);
 // Outdoor forecourt and parking lane
 box(18,.08,2.8,0xc7d8c9,0,-.02,10.45);
 box(18,.08,3.6,0x48575a,0,-.02,13.65);
@@ -81,7 +81,7 @@ function outdoorLamp(x,z){
 outdoorLamp(-7.8,11.2);outdoorLamp(7.8,11.2);
 planter(-6.5,10.9);planter(6.5,10.9);
 const exitSign=sign('THANKS FOR SHOPPING!',5.2,0,2.8,10.95);exitSign.rotation.y=Math.PI;
-[[18,4,.3,0,-10.6],[.3,4,20,-9.1,-.7],[.3,4,20,9.1,-.7],[7,4,.3,-5.5,9.2],[7,4,.3,5.5,9.2]].forEach(a=>box(a[0],a[1],a[2],0x6caa91,a[3],2,a[4]));
+[[22,4,.3,0,-10.6],[.3,4,20,-11.1,-.7],[.3,4,20,11.1,-.7],[7,4,.3,-5.5,9.2],[7,4,.3,5.5,9.2]].forEach(a=>box(a[0],a[1],a[2],0x6caa91,a[3],2,a[4]));
 for(let x=-6;x<=6;x+=4)for(let z=-7;z<=5;z+=4)box(1.6,.08,.35,0xffffff,x,3.9,z).material=new THREE.MeshBasicMaterial({color:0xffffff});
 // storefront detailing: warm trim, entrance frame and bright display windows
 box(18,.16,.22,0xf2b84b,0,3.92,-10.38);
@@ -109,7 +109,7 @@ sign('COME ON IN',2.05,0,.18,8.02);
 for(let x=-6;x<=6;x+=4){box(1.15,.045,.62,0xfff1c7,x,3.86,-4.8);box(.95,.025,.42,0xffd77c,x,3.9,-4.8);}
 for(let z=-7;z<=5;z+=4){box(.07,.04,1.15,0xf4bd4c,-8.65,2,z);box(.07,.04,1.15,0xf4bd4c,8.65,2,z);}
 
-const barrier=box(17.8,.9,.2,0xe8432e,0,.6,-3.6),closed=sign('EXPAND STORE IN UPGRADES',5,0,1.5,-3.45);
+const barrier=box(21.8,.9,.2,0xe8432e,0,.6,-3.6),closed=sign('EXPAND STORE IN UPGRADES',5,0,1.5,-3.45);
 // upgraded checkout counter
 box(2.7,1.05,1,0x123f38,6,.52,4.2);box(2.78,.13,1.08,0xf4b942,6,1.1,4.2);
 box(2.45,.07,.9,0x197765,6,1.19,4.2);box(.62,.4,.12,0x172b35,6.55,1.48,4.48);
@@ -135,6 +135,9 @@ const customerScreen=sign('WELCOME!',1.2,6.1,1.78,4.58);
 customerScreen.rotation.y=Math.PI;
 
 const clerk=person(0x3366cc);clerk.position.set(6,0,5.2);clerk.rotation.y=Math.PI;
+// Product manager desk and staff station in the newly widened side aisle.
+box(1.8,.95,.85,0x245b4b,9.15,.48,-5.25);box(1.9,.12,.92,0xf1bd4e,9.15,1.0,-5.25);sign('PRODUCT MANAGER',2.1,9.15,1.75,-5.25);
+const manager=person(0x247d69);manager.position.set(9.15,0,-6.55);manager.rotation.y=Math.PI;manager.visible=false;
 // Player's small family car, used for the end-of-day drive-home sequence.
 const homeCar=new THREE.Group();scene.add(homeCar);homeCar.visible=false;
 box(1.75,.55,3.1,0x267e68,0,.65,0,homeCar);box(1.35,.62,1.55,0x6bc1ca,0,1.18,-.12,homeCar);
@@ -233,7 +236,7 @@ function refresh(){
 }
 
 // game state
-let state='menu',cust=[],served=0,earned=0,hearts=5,spawn=2,scan=0,auto=0,restockClock=0,yaw=0,pitch=-.12,clock=0,dayElapsed=0,lastHudTick=-1,carRide=null;
+let state='menu',cust=[],served=0,earned=0,hearts=5,spawn=2,scan=0,auto=0,restockClock=0,managerClock=0,yaw=0,pitch=-.12,clock=0,dayElapsed=0,lastHudTick=-1,carRide=null;
 const pos=new THREE.Vector3(0,1.65,5),keys={},joy={x:0,y:0};
 const goal=()=>({n:4+S.level*2,e:30+S.level*S.level*8+S.level*30});
 function start(){cust.forEach(c=>scene.remove(c.m));cust=[];served=earned=scan=0;hearts=5;spawn=1;dayElapsed=0;lastHudTick=-1;carRide=null;pos.set(0,1.65,4);yaw=pitch=0;
@@ -268,7 +271,8 @@ else if(done){c.m.legs.forEach(l=>l.rotation.x=0);
   else if(c.wait>12){c.list.shift();c.wait=0;next(c)}}}
 if(state!=='play')return}
 if(S.cashier&&first()){auto+=dt;if(auto>1.6-S.cashier*.4){auto=0;checkout()}}
-if(S.restocker){restockClock+=dt;if(restockClock>Math.max(4,13-S.restocker*3)){restockClock=0;const i=S.owned.find(i=>S.stock[i]<capacity()&&S.coins>=P[i][3]);if(i!==undefined){S.coins-=P[i][3];S.stock[i]++;refresh();toast('Staff restocked '+P[i][0]);hud();save()}}}}
+if(S.restocker){restockClock+=dt;if(restockClock>Math.max(4,13-S.restocker*3)){restockClock=0;const i=S.owned.find(i=>S.stock[i]<capacity()&&S.coins>=P[i][3]);if(i!==undefined){S.coins-=P[i][3];S.stock[i]++;refresh();toast('Stock worker restocked '+P[i][0]);hud();save()}}}
+if(S.manager){managerClock+=dt;if(managerClock>Math.max(5,10-S.manager*2)){managerClock=0;const candidates=S.owned.filter(i=>S.stock[i]<capacity()&&S.coins>=P[i][3]).sort((a,b)=>S.stock[a]/capacity()-S.stock[b]/capacity());const i=candidates[0];if(i!==undefined){S.coins-=P[i][3];S.stock[i]++;refresh();toast('Manager organised '+P[i][0]+' stock');hud();save()}}}}
 function checkout(){const c=first();if(!c)return;if(scan<c.cart.length){scan++;sfx(1200);return}
 const total=c.cart.reduce((a,i)=>a+P[i][2],0);S.coins+=total;earned+=total;served++;scan=0;sfx(660,880,1320);toast('+$'+total);leave(c,true);
 const g=goal();if(served>=g.n&&earned>=g.e)win();else save()}
@@ -299,10 +303,11 @@ function pause(){if(state!=='play')return;stop('pause');screen('<h1>Paused</h1>'
 function shop(){if(state==='play')stop('shop');const list=[];
 const buy=(label,cost,fn)=>list.push([`${label}: $${cost}`,()=>{S.coins-=cost;fn();refresh();save();sfx(520,780);shop()},S.coins<cost]);
 const i=P.findIndex((p,i)=>!S.owned.includes(i)&&(i<4||S.big));if(i>=0)buy(`Add ${P[i][1]} ${P[i][0]} shelf`,P[i][4],()=>{S.owned.push(i);S.stock[i]=capacity()});
-if(!S.big)buy('Expand store (4 more shelf spaces)',300,()=>S.big=1);
+if(!S.big)buy('Expand store + new wide aisle',300,()=>S.big=1);
 if(S.cap<3)buy('Deeper shelves (+3 items)',90*(S.cap+1),()=>S.cap++);
 if(S.cashier<2)buy(S.cashier?'Faster cashier':'Hire a cashier',250+S.cashier*350,()=>S.cashier++);
 if((S.restocker||0)<2)buy(S.restocker?'Add a second stock worker':'Hire a stock worker',350+(S.restocker||0)*300,()=>{S.restocker=(S.restocker||0)+1});
+if(!S.manager)buy('Hire product manager',650,()=>S.manager=1);
 screen(`<h1>Upgrades</h1><p>You have $${S.coins}</p>`,[...list,['Back to the store',()=>{play()}]])}
 function win(){stop('win');const bonus=25+S.level*15;S.coins+=bonus;const lv=S.level++;save();sfx(523,659,784,1047);call(s=>s.game.happytime());let taken=false;
 const after=fn=>()=>{if(sdk)ad('midgame',fn);else fn()};
@@ -325,7 +330,7 @@ $('act').onpointerdown=e=>{e.preventDefault();audio();act()};
 oncontextmenu=e=>e.preventDefault();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();ac&&ac.suspend()}else ac&&ac.resume()});
 
-const blocked=(x,z)=>Math.abs(x)>8.6||z>19.2||(z>8.7&&Math.abs(x)>1.25)||z<(S.big?-10:-3.2)||(Math.abs(x-6)<1.55&&Math.abs(z-4.2)<.7)||S.owned.some(i=>Math.abs(x-shelves[i].x)<1.6&&Math.abs(z-shelves[i].z+.1)<.75);
+const blocked=(x,z)=>Math.abs(x)>10.6||z>19.2||(z>8.7&&Math.abs(x)>1.25)||z<(S.big?-10:-3.2)||(Math.abs(x-6)<1.55&&Math.abs(z-4.2)<.7)||(Math.abs(x-9.15)<1.05&&Math.abs(z+5.25)<.65)||S.owned.some(i=>Math.abs(x-shelves[i].x)<1.6&&Math.abs(z-shelves[i].z+.1)<.75);
 function move(dt){yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*2.2*dt;
 let f=(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)-joy.y,r=(keys.KeyD||0)-(keys.KeyA||0)+joy.x;const l=Math.max(1,Math.hypot(f,r)),v=4.2*dt/l;
 const x=pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*v,z=pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*v;if(!blocked(x,pos.z))pos.x=x;if(!blocked(pos.x,z))pos.z=z}
@@ -333,6 +338,6 @@ function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/inne
 addEventListener('resize',resize);resize();
 let last=0;ren.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;
 if(state==='play'){move(dt);update(dt);if(state==='play')frameUI(dt)}
-clerk.visible=!!S.cashier;if(carRide){carRide.time+=dt;homeCar.position.z+=dt*5;cam.position.set(homeCar.position.x,homeCar.position.y+5,homeCar.position.z-7);cam.lookAt(homeCar.position.x,1.1,homeCar.position.z+5);if(carRide.time>3.2){carRide=null;finishDriveHome()}}else{cam.position.copy(pos);cam.rotation.set(pitch,yaw,0)}ren.render(scene,cam)});
+clerk.visible=!!S.cashier;manager.visible=!!S.manager;if(carRide){carRide.time+=dt;homeCar.position.z+=dt*5;cam.position.set(homeCar.position.x,homeCar.position.y+5,homeCar.position.z-7);cam.lookAt(homeCar.position.x,1.1,homeCar.position.z+5);if(carRide.time>3.2){carRide=null;finishDriveHome()}}else{cam.position.copy(pos);cam.rotation.set(pitch,yaw,0)}ren.render(scene,cam)});
 refresh();call(s=>s.game.loadingStop());menu();
 })();
