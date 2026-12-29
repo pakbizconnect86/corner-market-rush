@@ -8,7 +8,7 @@ call(s=>s.game.loadingStart());
 
 // name, emoji, sell price, restock cost, unlock price, colour
 const P=[['Apples','🍎',4,1,0,0xe8432e],['Bread','🍞',6,2,0,0xd99a4e],['Milk','🥛',8,3,60,0xf4f8ff],['Eggs','🥚',10,4,120,0xf2dfb3],['Cereal','🥣',14,6,220,0xff8a1f],['Juice','🧃',17,7,320,0x9bd13a],['Cheese','🧀',22,9,450,0xffd21f],['Chocolate','🍫',28,11,600,0x6b3a24]];
-const fresh=()=>({level:1,coins:40,owned:[0,1],stock:[6,6,0,0,0,0,0,0],cap:0,big:0,cashier:0,tut:0,music:.4,sfx:.7});
+const fresh=()=>({level:1,coins:40,owned:[0,1],stock:[6,6,0,0,0,0,0,0],cap:0,big:0,cashier:0,restocker:0,tut:0,music:.4,sfx:.7});
 const store={get:k=>{try{return (sdk?sdk.data:localStorage).getItem(k)}catch(e){return null}},set:(k,v)=>{try{(sdk?sdk.data:localStorage).setItem(k,v)}catch(e){}}};
 let S=fresh();try{Object.assign(S,JSON.parse(store.get('cmr')||'{}'))}catch(e){}
 const save=()=>store.set('cmr',JSON.stringify(S));
@@ -33,12 +33,38 @@ const mats={},mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}))
 const geo=new THREE.BoxGeometry(1,1,1),ball=new THREE.SphereGeometry(.5,10,8);
 function box(w,h,d,c,x,y,z,par=scene,g=geo){const m=new THREE.Mesh(g,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);par.add(m);return m}
 function sign(text,w,x,y,z,par=scene){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#123f35';g.fillRect(0,0,512,128);g.fillStyle='#f4bd4c';g.fillRect(0,0,512,10);g.fillStyle='#fffdf2';g.font='950 56px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,68,480);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));m.position.set(x,y,z);par.add(m);return m}
-for(let x=-9;x<9;x+=1.5)for(let z=-10.5;z<16.5;z+=1.5)box(1.48,.1,1.48,(Math.round((x+z)/1.5)&1)?0xf6efd9:0xd8e6d7,x+.75,-.05,z+.75);
+for(let x=-9;x<9;x+=1.5)for(let z=-10.5;z<22.5;z+=1.5)box(1.48,.1,1.48,(Math.round((x+z)/1.5)&1)?0xf6efd9:0xd8e6d7,x+.75,-.05,z+.75);
 // Outdoor forecourt and parking lane
 box(18,.08,2.8,0xc7d8c9,0,-.02,10.45);
 box(18,.08,3.6,0x48575a,0,-.02,13.65);
 for(let x=-7;x<=7;x+=3.5) box(.09,.025,2.5,0xf5d78b,x,-.005,13.5);
 box(18,.035,.12,0xf4d77e,0,.045,11.9);
+box(18,.08,2.1,0xd4e1d3,0,-.015,16.35);
+box(18,.05,.12,0xf4d77e,0,.045,15.2);
+function marketShop(x,name,accent){
+ box(4.55,3.9,.55,0xe7dfc8,x,1.95,20.6);
+ box(4.7,.18,.72,accent,x,4.0,20.45);
+ box(4.75,.16,.18,0xf4bd4c,x,3.55,20.22);
+ box(1.35,1.8,.08,0x83cbd0,x-1.25,1.65,20.28);
+ box(1.35,1.8,.08,0x83cbd0,x+1.25,1.65,20.28);
+ box(.78,2.05,.1,0x385d55,x,1.55,20.25);
+ box(.08,2.05,.12,0xf4bd4c,x,1.55,20.17);
+ const shopSign=sign(name,3.8,x,3.05,20.23);shopSign.rotation.y=Math.PI;
+ box(4.6,.12,.75,accent,x,2.75,19.95);
+}
+marketShop(-5.25,'FRESH MART',0x3d9a72);
+marketShop(5.25,'CITY BAKERY',0xd77b4b);
+function parkedCar(x,body){
+ box(2.15,.62,1.05,body,x,.45,13.55);
+ box(1.15,.48,.92,0x8fcbd5,x,.92,13.55);
+ for(const dx of [-.7,.7])for(const dz of [-.53,.53]){
+  const wheel=new THREE.Mesh(ball,mat(0x252b2d));wheel.scale.set(.22,.22,.12);wheel.position.set(x+dx,.27,13.55+dz);scene.add(wheel);
+ }
+ box(.24,.13,.05,0xfff0b0,x-.88,.55,13.02);
+ box(.24,.13,.05,0xe84e43,x+.88,.55,13.02);
+}
+parkedCar(-5.1,0xe4a94d);parkedCar(5.1,0x4c8eb9);
+
 function outdoorLamp(x,z){
  box(.12,2.7,.12,0x425653,x,1.35,z);
  box(.48,.12,.48,0x344b46,x,2.72,z);
@@ -184,7 +210,7 @@ function refresh(){
 }
 
 // game state
-let state='menu',cust=[],served=0,earned=0,hearts=5,spawn=2,scan=0,auto=0,yaw=0,pitch=-.12,clock=0;
+let state='menu',cust=[],served=0,earned=0,hearts=5,spawn=2,scan=0,auto=0,restockClock=0,yaw=0,pitch=-.12,clock=0;
 const pos=new THREE.Vector3(0,1.65,5),keys={},joy={x:0,y:0};
 const goal=()=>({n:4+S.level*2,e:30+S.level*S.level*8+S.level*30});
 function start(){cust.forEach(c=>scene.remove(c.m));cust=[];served=earned=scan=0;hearts=5;spawn=1;pos.set(0,1.65,4);yaw=pitch=0;
@@ -217,7 +243,8 @@ else if(done){c.m.legs.forEach(l=>l.rotation.x=0);
   if(S.stock[i]>0&&c.wait>1){S.stock[i]--;c.cart.push(i);c.list.shift();c.wait=0;refresh();next(c)}
   else if(c.wait>12){c.list.shift();c.wait=0;next(c)}}}
 if(state!=='play')return}
-if(S.cashier&&first()){auto+=dt;if(auto>1.6-S.cashier*.4){auto=0;checkout()}}}
+if(S.cashier&&first()){auto+=dt;if(auto>1.6-S.cashier*.4){auto=0;checkout()}}
+if(S.restocker){restockClock+=dt;if(restockClock>Math.max(4,13-S.restocker*3)){restockClock=0;const i=S.owned.find(i=>S.stock[i]<capacity()&&S.coins>=P[i][3]);if(i!==undefined){S.coins-=P[i][3];S.stock[i]++;refresh();toast('Staff restocked '+P[i][0]);hud();save()}}}}
 const first=()=>cust.find(c=>c.phase==='queue'&&c.ready&&!c.path.length);
 function checkout(){const c=first();if(!c)return;if(scan<c.cart.length){scan++;sfx(1200);return}
 const total=c.cart.reduce((a,i)=>a+P[i][2],0);S.coins+=total;earned+=total;served++;scan=0;sfx(660,880,1320);toast('+$'+total);leave(c,true);
@@ -225,8 +252,8 @@ const g=goal();if(served>=g.n&&earned>=g.e)win();else save()}
 
 function near(){if(Math.hypot(pos.x-6,pos.z-5)<1.8){const c=first();return c?{t:scan<c.cart.length?`Scan ${P[c.cart[scan]][1]} (${scan+1}/${c.cart.length})`:'Take payment $'+c.cart.reduce((a,i)=>a+P[i][2],0),f:checkout}:null}
 for(const i of S.owned){const s=shelves[i];if(Math.hypot(pos.x-s.x,pos.z-s.z-1)<1.6&&S.stock[i]<capacity())return{t:`Restock ${P[i][0]} ($${P[i][3]})`,f:()=>{
-if(S.coins<P[i][3]){if(S.coins+S.stock.reduce((a,b)=>a+b,0)>0){toast('Not enough coins');return}}
-S.coins=Math.max(0,S.coins-P[i][3]);S.stock[i]++;sfx(500+S.stock[i]*30);refresh();hud()}}}
+if(S.coins<P[i][3]){toast('Not enough coins');return}
+S.coins-=P[i][3];S.stock[i]++;sfx(500+S.stock[i]*30);refresh();hud()}}}
 return null}
 function act(){if(state!=='play')return;const a=near();if(a){a.f();hud()}}
 
@@ -250,6 +277,7 @@ const i=P.findIndex((p,i)=>!S.owned.includes(i)&&(i<4||S.big));if(i>=0)buy(`Add 
 if(!S.big)buy('Expand store (4 more shelf spaces)',300,()=>S.big=1);
 if(S.cap<3)buy('Deeper shelves (+3 items)',90*(S.cap+1),()=>S.cap++);
 if(S.cashier<2)buy(S.cashier?'Faster cashier':'Hire a cashier',250+S.cashier*350,()=>S.cashier++);
+if((S.restocker||0)<2)buy(S.restocker?'Add a second stock worker':'Hire a stock worker',350+(S.restocker||0)*300,()=>{S.restocker=(S.restocker||0)+1});
 screen(`<h1>Upgrades</h1><p>You have $${S.coins}</p>`,[...list,['Back to the store',()=>{play()}]])}
 function win(){stop('win');const bonus=25+S.level*15;S.coins+=bonus;const lv=S.level++;save();sfx(523,659,784,1047);call(s=>s.game.happytime());let taken=false;
 const after=fn=>()=>{if(sdk)ad('midgame',fn);else fn()};
@@ -272,7 +300,7 @@ $('act').onpointerdown=e=>{e.preventDefault();audio();act()};
 oncontextmenu=e=>e.preventDefault();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();ac&&ac.suspend()}else ac&&ac.resume()});
 
-const blocked=(x,z)=>Math.abs(x)>8.6||z>11.5||(z>8.7&&Math.abs(x)>1.25)||z<(S.big?-10:-3.2)||(Math.abs(x-6)<1.55&&Math.abs(z-4.2)<.7)||S.owned.some(i=>Math.abs(x-shelves[i].x)<1.6&&Math.abs(z-shelves[i].z+.1)<.75);
+const blocked=(x,z)=>Math.abs(x)>8.6||z>19.2||(z>8.7&&Math.abs(x)>1.25)||z<(S.big?-10:-3.2)||(Math.abs(x-6)<1.55&&Math.abs(z-4.2)<.7)||S.owned.some(i=>Math.abs(x-shelves[i].x)<1.6&&Math.abs(z-shelves[i].z+.1)<.75);
 function move(dt){yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*2.2*dt;
 let f=(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)-joy.y,r=(keys.KeyD||0)-(keys.KeyA||0)+joy.x;const l=Math.max(1,Math.hypot(f,r)),v=4.2*dt/l;
 const x=pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*v,z=pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*v;if(!blocked(x,pos.z))pos.x=x;if(!blocked(pos.x,z))pos.z=z}
