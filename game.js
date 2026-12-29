@@ -94,12 +94,20 @@ box(3.2,.16,.22,0xf2b84b,0,3.15,9.08);
 box(.16,2.8,.22,0xf2b84b,-1.55,1.55,9.08);box(.16,2.8,.22,0xf2b84b,1.55,1.55,9.08);
 box(1.18,2.45,.055,0x79cbd2,-2.35,1.55,9.08);box(1.18,2.45,.055,0x79cbd2,2.35,1.55,9.08);
 box(.1,2.45,.12,0xf5d58a,-.62,1.55,9.08);box(.1,2.45,.12,0xf5d58a,.62,1.55,9.08);
-box(.92,2.35,.07,0x8ccfd0,-.55,1.55,9.12);box(.92,2.35,.07,0x8ccfd0,.55,1.55,9.12);
+const leftDoor=box(.92,2.35,.07,0x8ccfd0,-.55,1.55,9.12),rightDoor=box(.92,2.35,.07,0x8ccfd0,.55,1.55,9.12);
+leftDoor.material=new THREE.MeshLambertMaterial({color:0x8ccfd0,transparent:true,opacity:.48});
+rightDoor.material=new THREE.MeshLambertMaterial({color:0x8ccfd0,transparent:true,opacity:.48});
+const doorHandles=[box(.035,.38,.055,0xf4bd4c,-.12,1.55,9.19),box(.035,.38,.055,0xf4bd4c,.12,1.55,9.19)];
 sign('WELCOME',2.6,0,2.9,9.02);
 // leafy entrance planters and warm aisle accents
 function planter(x,z){box(.9,.42,.72,0x9b6542,x,.21,z);box(.98,.1,.8,0x593d2c,x,.43,z);for(let i=0;i<5;i++){const leaf=box(.12,.8,.12,0x31845b,x+(R()-.5)*.5,.88,z+(R()-.5)*.45);leaf.rotation.z=(R()-.5)*.7;leaf.rotation.x=(R()-.5)*.5;const bloom=new THREE.Mesh(ball,mat(i%2?0x79b96c:0x4b9a62));bloom.scale.set(.24,.3,.24);bloom.position.set(x+(R()-.5)*.5,1.18,z+(R()-.5)*.45);scene.add(bloom)}}
 planter(-2.5,7.8);planter(2.5,7.8);
 box(5,.035,.9,0xe7c36c,0,0.012,7.4);
+// Small welcome mat, aisle markers and brighter ceiling fixtures.
+box(2.25,.045,1.05,0x245d4b,0,.035,8.05);
+sign('COME ON IN',2.05,0,.18,8.02);
+for(let x=-6;x<=6;x+=4){box(1.15,.045,.62,0xfff1c7,x,3.86,-4.8);box(.95,.025,.42,0xffd77c,x,3.9,-4.8);}
+for(let z=-7;z<=5;z+=4){box(.07,.04,1.15,0xf4bd4c,-8.65,2,z);box(.07,.04,1.15,0xf4bd4c,8.65,2,z);}
 
 const barrier=box(17.8,.9,.2,0xe8432e,0,.6,-3.6),closed=sign('EXPAND STORE IN UPGRADES',5,0,1.5,-3.45);
 // upgraded checkout counter
@@ -247,7 +255,8 @@ function walk(c,dt){const t=c.path[0];if(!t)return true;const p=c.m.position,dx=
 if(d<=v){p.x=t[0];p.z=t[1];c.path.shift()}else{p.x+=dx/d*v;p.z+=dz/d*v;c.m.rotation.y=Math.atan2(dx,dz)}
 c.m.legs.forEach((l,i)=>l.rotation.x=Math.sin(clock*10+i*Math.PI)*.5);return !c.path.length}
 
-function update(dt){clock+=dt;dayElapsed+=dt;if(dayElapsed>=180){closeShop();return}const tick=Math.floor(dayElapsed);if(tick!==lastHudTick){lastHudTick=tick;hud()}spawn-=dt;
+const first=()=>cust.find(c=>c.phase==='queue'&&c.ready&&!c.path.length);
+function update(dt){clock+=dt;const doorOpen=cust.some(c=>c.m.position.z>8.2&&c.m.position.z<11.8);const slide=doorOpen?.43:0;leftDoor.position.x=-.55-slide;rightDoor.position.x=.55+slide;doorHandles[0].position.x=-.12-slide;doorHandles[1].position.x=.12+slide;dayElapsed+=dt;if(dayElapsed>=180){closeShop();return}const tick=Math.floor(dayElapsed);if(tick!==lastHudTick){lastHudTick=tick;hud()}spawn-=dt;
 if(spawn<0&&cust.length<Math.min(8,3+S.level)){addCustomer();spawn=Math.max(2.5,7-S.level*.4)}
 let q=0;
 for(const c of [...cust]){const done=walk(c,dt);
@@ -260,7 +269,6 @@ else if(done){c.m.legs.forEach(l=>l.rotation.x=0);
 if(state!=='play')return}
 if(S.cashier&&first()){auto+=dt;if(auto>1.6-S.cashier*.4){auto=0;checkout()}}
 if(S.restocker){restockClock+=dt;if(restockClock>Math.max(4,13-S.restocker*3)){restockClock=0;const i=S.owned.find(i=>S.stock[i]<capacity()&&S.coins>=P[i][3]);if(i!==undefined){S.coins-=P[i][3];S.stock[i]++;refresh();toast('Staff restocked '+P[i][0]);hud();save()}}}}
-const first=()=>cust.find(c=>c.phase==='queue'&&c.ready&&!c.path.length);
 function checkout(){const c=first();if(!c)return;if(scan<c.cart.length){scan++;sfx(1200);return}
 const total=c.cart.reduce((a,i)=>a+P[i][2],0);S.coins+=total;earned+=total;served++;scan=0;sfx(660,880,1320);toast('+$'+total);leave(c,true);
 const g=goal();if(served>=g.n&&earned>=g.e)win();else save()}
