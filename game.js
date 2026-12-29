@@ -47,7 +47,7 @@ function outdoorLamp(x,z){
 }
 outdoorLamp(-7.8,11.2);outdoorLamp(7.8,11.2);
 planter(-6.5,10.9);planter(6.5,10.9);
-sign('THANKS FOR SHOPPING!',5.2,0,2.8,10.95);
+const exitSign=sign('THANKS FOR SHOPPING!',5.2,0,2.8,10.95);exitSign.rotation.y=Math.PI;
 [[18,4,.3,0,-10.6],[.3,4,20,-9.1,-.7],[.3,4,20,9.1,-.7],[7,4,.3,-5.5,9.2],[7,4,.3,5.5,9.2]].forEach(a=>box(a[0],a[1],a[2],0x6caa91,a[3],2,a[4]));
 for(let x=-6;x<=6;x+=4)for(let z=-7;z<=5;z+=4)box(1.6,.08,.35,0xffffff,x,3.9,z).material=new THREE.MeshBasicMaterial({color:0xffffff});
 // storefront detailing: warm trim, entrance frame and bright display windows
