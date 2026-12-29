@@ -25,10 +25,10 @@ call(s=>s.game.addSettingsChangeListener(x=>{muted=x.muteAudio;vol()}));
 
 // scene
 const ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-ren.setPixelRatio(Math.min(devicePixelRatio,1.25));document.body.prepend(ren.domElement);
+ren.setPixelRatio(Math.min(devicePixelRatio,1.2));ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;document.body.prepend(ren.domElement);
 const scene=new THREE.Scene;scene.background=new THREE.Color(0xb5dfe9);
 const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.rotation.order='YXZ';
-scene.add(new THREE.HemisphereLight(0xfff7e8,0x5c756a,1.05));const sun=new THREE.DirectionalLight(0xffe2b0,.7);sun.position.set(4,9,6);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xfff8e9,0x4c665c,1.35));const sun=new THREE.DirectionalLight(0xffe6bd,1.05);sun.position.set(-5,12,8);scene.add(sun);const fill=new THREE.DirectionalLight(0xc5f1ff,.38);fill.position.set(8,7,-8);scene.add(fill);
 const mats={},mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
 const geo=new THREE.BoxGeometry(1,1,1),ball=new THREE.SphereGeometry(.5,10,8),sphereGeometryCache={},cylinderGeometryCache={};
 function box(w,h,d,c,x,y,z,par=scene,g=geo){const m=new THREE.Mesh(g,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);par.add(m);return m}
@@ -82,7 +82,7 @@ outdoorLamp(-7.8,11.2);outdoorLamp(7.8,11.2);
 planter(-6.5,10.9);planter(6.5,10.9);
 const exitSign=sign('THANKS FOR SHOPPING!',5.2,0,2.8,10.95);exitSign.rotation.y=Math.PI;
 [[22,4,.3,0,-10.6],[.3,4,20,-11.1,-.7],[.3,4,20,11.1,-.7],[7,4,.3,-5.5,9.2],[7,4,.3,5.5,9.2]].forEach(a=>box(a[0],a[1],a[2],0x6caa91,a[3],2,a[4]));
-for(let x=-6;x<=6;x+=4)for(let z=-7;z<=5;z+=4)box(1.6,.08,.35,0xffffff,x,3.9,z).material=new THREE.MeshBasicMaterial({color:0xffffff});
+for(let x=-6;x<=6;x+=4)for(let z=-7;z<=5;z+=4){const lamp=box(1.6,.09,.42,0xfff1cf,x,3.9,z);lamp.material=new THREE.MeshBasicMaterial({color:0xfff1cf});box(1.78,.035,.52,0xd9b875,x,3.94,z)}
 // storefront detailing: warm trim, entrance frame and bright display windows
 box(18,.16,.22,0xf2b84b,0,3.92,-10.38);
 box(2.8,2.15,.08,0x6ec8d5,-6.1,1.85,-10.38);
@@ -148,15 +148,25 @@ box(.35,.16,.08,0xe84b42,-.55,.72,-1.57,homeCar);box(.35,.16,.08,0xe84b42,.55,.7
 homeCar.position.set(0,0,13.55);
 
 const shelves=P.map((p,i)=>{const g=new THREE.Group,x=-6+(i%4)*4,z=i<4?-1.8:-6.8;g.position.set(x,0,z);scene.add(g);
-box(2.6,2,.15,0x70452f,0,1,-.4,g);[.35,1,1.65].forEach(y=>box(2.6,.08,.85,0xd9a66b,0,y,0,g));
+// Full retail gondola: dark backing, chunky uprights, warm timber shelves and metal front rails.
+box(2.72,2.16,.18,0x31564b,0,1.08,-.43,g);box(2.58,2.02,.035,0x9a7652,0,1.08,-.32,g);
+[-1.31,1.31].forEach(px=>{box(.12,2.35,.62,0x285346,px,1.18,-.02,g);box(.045,2.12,.66,0xe5b75e,px,1.18,.03,g)});
+[.35,1,1.65].forEach(y=>{box(2.72,.12,.92,0xc58d52,0,y,0,g);box(2.74,.035,.94,0xf0c477,0,y+.075,0,g);box(2.72,.08,.1,0x7d5237,0,y-.04,.46,g)});
 const items=[];
 for(let n=0;n<15;n++){
- const row=n/5|0,round=i===0||i===3;
- const item=box(.3,round?.3:.42,.3,p[5],-1+(n%5)*.5,.58+(2-row)*.65-(round?.06:0),.1,g,round?ball:geo);
+ const row=n/5|0,col=n%5,round=i===0||i===3,xx=-1.02+col*.51,yy=.58+(2-row)*.65;
+ const height=round?.32:(i===2||i===5?.5:.43);
+ let item;
+ if(round){item=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),mat(p[5]));item.scale.set(.9,1,.9);item.position.set(xx,yy,.13);g.add(item)}
+ else {item=box(.32,height,.31,p[5],xx,yy,.13,g);if(i===1||i===4||i===7){box(.34,.055,.32,0xffe3a2,xx,yy+height*.5,.13,g);box(.08,.12,.025,0xf8f1d8,xx,yy,.295,g)}}
+ // small front-facing product badge / packaging stripe
+ if(!round){const stripe=box(.23,.045,.018,i===2?0x4e9fc0:i===4?0xffd34d:0xf5eee0,xx,yy,.292,g);stripe.material=new THREE.MeshBasicMaterial({color:stripe.material.color})}
  items.push(item);
 }
 box(2.62,.34,.12,0x174b3d,0,2.2,-.31,g);
 sign(p[0].toUpperCase(),2.35,0,2.2,-.235,g);
+// aisle-end colour panels and a clean category marker
+box(.16,.58,.12,0xf3bd50,-1.36,2.13,-.1,g);box(.16,.58,.12,0xf3bd50,1.36,2.13,-.1,g);
 const tags=[];
 for(let row=0;row<3;row++){
  const c=document.createElement('canvas');c.width=512;c.height=72;
@@ -167,6 +177,8 @@ for(let row=0;row<3;row++){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(2.42,.18),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
  m.position.set(0,.43+(2-row)*.65,.445);g.add(m);tags.push({ctx:t,texture:m.material.map});
 }
+// Shelf feet and subtle aisle floor marker make the rows read clearly from the camera.
+[-1,1].forEach(side=>box(.18,.12,.72,0x4d5b50,side*1.15,.06,.02,g));
 return{g,x,z,items,tags}});
 
 function person(c){
@@ -239,6 +251,8 @@ function refresh(){
 let state='menu',cust=[],served=0,earned=0,hearts=5,spawn=2,scan=0,auto=0,restockClock=0,managerClock=0,yaw=0,pitch=-.12,clock=0,dayElapsed=0,lastHudTick=-1,carRide=null;
 const pos=new THREE.Vector3(0,1.65,5),keys={},joy={x:0,y:0};
 const goal=()=>({n:4+S.level*2,e:30+S.level*S.level*8+S.level*30});
+// Distinct aisle toppers: readable wayfinding and colour coding for the retail floor.
+[['FRESH FOOD',-6,-1.8,0x4c9b69],['DAILY NEEDS',-2,-1.8,0xd68a43],['CHILLED',2,-1.8,0x559bb7],['SNACKS',6,-1.8,0xb76a54]].forEach(([label,x,z,c])=>{box(1.85,.09,.52,c,x,3.35,z);const plate=sign(label,1.8,x,3.4,z);plate.rotation.x=-.25});
 function start(){cust.forEach(c=>scene.remove(c.m));cust=[];served=earned=scan=0;hearts=5;spawn=1;dayElapsed=0;lastHudTick=-1;carRide=null;pos.set(0,1.65,4);yaw=pitch=0;
 S.owned.forEach(i=>S.stock[i]=Math.max(S.stock[i],3));refresh();play()}
 function play(){state='play';ov.style.display='none';$('hud').style.display='flex';audio();call(s=>s.game.gameplayStart());hud()}
