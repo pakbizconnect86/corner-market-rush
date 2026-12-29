@@ -30,7 +30,7 @@ const scene=new THREE.Scene;scene.background=new THREE.Color(0xb5dfe9);
 const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.rotation.order='YXZ';
 scene.add(new THREE.HemisphereLight(0xfff7e8,0x5c756a,1.05));const sun=new THREE.DirectionalLight(0xffe2b0,.7);sun.position.set(4,9,6);scene.add(sun);
 const mats={},mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
-const geo=new THREE.BoxGeometry(1,1,1),ball=new THREE.SphereGeometry(.5,10,8);
+const geo=new THREE.BoxGeometry(1,1,1),ball=new THREE.SphereGeometry(.5,10,8),sphereGeometryCache={},cylinderGeometryCache={};
 function box(w,h,d,c,x,y,z,par=scene,g=geo){const m=new THREE.Mesh(g,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);par.add(m);return m}
 function sign(text,w,x,y,z,par=scene){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#123f35';g.fillRect(0,0,512,128);g.fillStyle='#f4bd4c';g.fillRect(0,0,512,10);g.fillStyle='#fffdf2';g.font='950 56px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,68,480);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));m.position.set(x,y,z);par.add(m);return m}
 for(let x=-9;x<9;x+=1.5)for(let z=-10.5;z<22.5;z+=1.5)box(1.48,.1,1.48,(Math.round((x+z)/1.5)&1)?0xf6efd9:0xd8e6d7,x+.75,-.05,z+.75);
@@ -147,8 +147,8 @@ function person(c){
 const g=new THREE.Group;scene.add(g);
 const skin=[0xf2c6a0,0xc9875b,0x9b6548,0xe0a77d][R()*4|0];
 const hair=[0x30231e,0x17191e,0x6a4027,0x4b3026][R()*4|0];
-const sphere=(r,sc,x,y,z,col)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(col));m.scale.set(sc[0],sc[1],sc[2]);m.position.set(x,y,z);g.add(m);return m};
-const cyl=(rt,rb,h,x,y,z,col)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),mat(col));m.position.set(x,y,z);g.add(m);return m};
+const sphere=(r,sc,x,y,z,col)=>{const key=String(r),sg=sphereGeometryCache[key]||(sphereGeometryCache[key]=new THREE.SphereGeometry(r,12,8));const m=new THREE.Mesh(sg,mat(col));m.scale.set(sc[0],sc[1],sc[2]);m.position.set(x,y,z);g.add(m);return m};
+const cyl=(rt,rb,h,x,y,z,col)=>{const key=rt+'_'+rb+'_'+h,cg=cylinderGeometryCache[key]||(cylinderGeometryCache[key]=new THREE.CylinderGeometry(rt,rb,h,10));const m=new THREE.Mesh(cg,mat(col));m.position.set(x,y,z);g.add(m);return m};
 // legs, socks and chunky trainers
 g.legs=[-.17,.17].map((x,i)=>{
  const l=box(.2,.55,.23,0x26364d,x,.39,0,g);
