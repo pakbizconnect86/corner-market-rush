@@ -24,7 +24,7 @@ setInterval(()=>{if(ac.state!=='running')return;const n=[0,4,7,12,9,7,4,7,5,9,12
 call(s=>s.game.addSettingsChangeListener(x=>{muted=x.muteAudio;vol()}));
 
 // scene
-const ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});
+const ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 ren.setPixelRatio(Math.min(devicePixelRatio,1.25));document.body.prepend(ren.domElement);
 const scene=new THREE.Scene;scene.background=new THREE.Color(0xb5dfe9);
 const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.rotation.order='YXZ';
@@ -54,6 +54,13 @@ function marketShop(x,name,accent){
 }
 marketShop(-5.25,'FRESH MART',0x3d9a72);
 marketShop(5.25,'CITY BAKERY',0xd77b4b);
+const streetSign=sign('MARKET STREET',5.8,0,4.15,18.9);streetSign.rotation.y=Math.PI;
+function marketTree(x,z){
+ box(.22,1.5,.22,0x795238,x,.75,z);
+ const crown=new THREE.Mesh(ball,mat(0x4f9a62));crown.scale.set(.85,1.05,.85);crown.position.set(x,2.05,z);scene.add(crown);
+ const crown2=new THREE.Mesh(ball,mat(0x72b96d));crown2.scale.set(.58,.7,.58);crown2.position.set(x+.38,2.35,z+.08);scene.add(crown2);
+}
+marketTree(-8,17.4);marketTree(8,17.4);
 function parkedCar(x,body){
  box(2.15,.62,1.05,body,x,.45,13.55);
  box(1.15,.48,.92,0x8fcbd5,x,.92,13.55);
