@@ -43,6 +43,26 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;back
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-width:520px){#card{padding:29px 20px 22px;border-radius:25px;gap:13px}#card h1{font-size:36px}#card p{font-size:13px}#card button{min-height:47px}}
 
+
+/* Smooth, consistent button feedback */
+button{
+  -webkit-tap-highlight-color:transparent;
+  transform:translateY(0) scale(1);
+  transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s ease,filter .16s ease,background .16s ease;
+  will-change:transform;
+}
+button:hover{filter:brightness(1.035);box-shadow:0 8px 19px #4b391d40,inset 0 1px #fff}
+button:active{
+  transform:translateY(2px) scale(.975);
+  filter:brightness(.98);
+  box-shadow:0 2px 7px #4b391d30,inset 0 2px 5px #80520b20;
+}
+#card button:active{transform:translateY(2px) scale(.98);box-shadow:0 2px 7px #78501c30,inset 0 2px 5px #80520b20}
+#act{transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s ease,filter .16s ease}
+#act:active{transform:translateX(-50%) translateY(3px) scale(.975);box-shadow:0 3px 10px #171b1a50,inset 0 2px 5px #80520b20}
+button:focus-visible{box-shadow:0 0 0 4px #ffffffa8,0 0 0 7px #2b8b70}
+@media(hover:none){button:hover{filter:none}}
+@media(prefers-reduced-motion:reduce){button,#act{transition:none}}
 </style></head><body>
 <div id="hud"></div><div id="tip"></div><button id="act"></button><div id="joy"></div>
 <div id="ov"><div id="card"><h1>Corner Market Rush</h1><p>Loading the store…</p></div></div>
