@@ -10,7 +10,15 @@ call(s=>s.game.loadingStart());
 const P=[['Apples','🍎',4,1,0,0xe8432e],['Bread','🍞',6,2,0,0xd99a4e],['Milk','🥛',8,3,60,0xf4f8ff],['Eggs','🥚',10,4,120,0xf2dfb3],['Cereal','🥣',14,6,220,0xff8a1f],['Juice','🧃',17,7,320,0x9bd13a],['Cheese','🧀',22,9,450,0xffd21f],['Chocolate','🍫',28,11,600,0x6b3a24]];
 const fresh=()=>({level:1,coins:40,owned:[0,1],stock:[6,6,0,0,0,0,0,0],cap:0,big:0,cashier:0,restocker:0,manager:0,tut:0,music:.4,sfx:.7});
 const store={get:k=>{try{return (sdk?sdk.data:localStorage).getItem(k)}catch(e){return null}},set:(k,v)=>{try{(sdk?sdk.data:localStorage).setItem(k,v)}catch(e){}}};
-let S=fresh();try{Object.assign(S,JSON.parse(store.get('cmr')||'{}'))}catch(e){} S.day=Math.max(1,Number(S.day)||1);
+let S=fresh();try{Object.assign(S,JSON.parse(store.get('cmr')||'{}'))}catch(e){}
+// Guard old or damaged saves so a single bad value cannot break the whole shop.
+S.level=Math.max(1,Math.min(999,Math.floor(Number(S.level)||1)));
+S.day=Math.max(1,Math.floor(Number(S.day)||1));
+S.coins=Math.max(0,Math.floor(Number(S.coins)||0));
+S.owned=Array.isArray(S.owned)?[...new Set(S.owned.filter(i=>Number.isInteger(i)&&i>=0&&i<P.length))]:[0,1];if(!S.owned.length)S.owned=[0,1];
+S.stock=Array.isArray(S.stock)?P.map((_,i)=>Math.max(0,Math.min(60,Math.floor(Number(S.stock[i])||0)))):[6,6,0,0,0,0,0,0];
+S.cap=Math.max(0,Math.min(3,Math.floor(Number(S.cap)||0)));S.cashier=Math.max(0,Math.min(2,Math.floor(Number(S.cashier)||0)));S.restocker=Math.max(0,Math.min(2,Math.floor(Number(S.restocker)||0)));S.manager=S.manager?1:0;S.big=S.big?1:0;
+S.music=Math.max(0,Math.min(1,Number(S.music)||0));S.sfx=Math.max(0,Math.min(1,Number(S.sfx)||0));
 const save=()=>store.set('cmr',JSON.stringify(S));
 const capacity=()=>6+S.cap*3;
 
@@ -24,7 +32,7 @@ setInterval(()=>{if(ac.state!=='running')return;const n=[0,4,7,12,9,7,4,7,5,9,12
 call(s=>s.game.addSettingsChangeListener(x=>{muted=x.muteAudio;vol()}));
 
 // scene
-const ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+let ren;try{ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});}catch(e){card.innerHTML='<h1>3D loading issue</h1><p>Your browser could not start the 3D store. Close other tabs, then reload the game.</p>';return}
 ren.setPixelRatio(Math.min(devicePixelRatio,1.2));ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;document.body.prepend(ren.domElement);
 const scene=new THREE.Scene;scene.background=new THREE.Color(0xb5dfe9);
 const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.rotation.order='YXZ';
@@ -98,7 +106,7 @@ const leftDoor=box(.92,2.35,.07,0x8ccfd0,-.55,1.55,9.12),rightDoor=box(.92,2.35,
 leftDoor.material=new THREE.MeshLambertMaterial({color:0x8ccfd0,transparent:true,opacity:.48});
 rightDoor.material=new THREE.MeshLambertMaterial({color:0x8ccfd0,transparent:true,opacity:.48});
 const doorHandles=[box(.035,.38,.055,0xf4bd4c,-.12,1.55,9.19),box(.035,.38,.055,0xf4bd4c,.12,1.55,9.19)];
-sign('WELCOME',2.6,0,2.9,9.02);
+const welcomeSign=sign('WELCOME',2.6,0,2.9,9.02);welcomeSign.rotation.y=Math.PI;
 // leafy entrance planters and warm aisle accents
 function planter(x,z){box(.9,.42,.72,0x9b6542,x,.21,z);box(.98,.1,.8,0x593d2c,x,.43,z);for(let i=0;i<5;i++){const leaf=box(.12,.8,.12,0x31845b,x+(R()-.5)*.5,.88,z+(R()-.5)*.45);leaf.rotation.z=(R()-.5)*.7;leaf.rotation.x=(R()-.5)*.5;const bloom=new THREE.Mesh(ball,mat(i%2?0x79b96c:0x4b9a62));bloom.scale.set(.24,.3,.24);bloom.position.set(x+(R()-.5)*.5,1.18,z+(R()-.5)*.45);scene.add(bloom)}}
 planter(-2.5,7.8);planter(2.5,7.8);
@@ -164,7 +172,7 @@ for(let n=0;n<15;n++){
  items.push(item);
 }
 box(2.62,.34,.12,0x174b3d,0,2.2,-.31,g);
-sign(p[0].toUpperCase(),2.35,0,2.2,-.235,g);
+sign(p[0].toUpperCase(),2.35,0,2.2,.505,g);
 // aisle-end colour panels and a clean category marker
 box(.16,.58,.12,0xf3bd50,-1.36,2.13,-.1,g);box(.16,.58,.12,0xf3bd50,1.36,2.13,-.1,g);
 const tags=[];
@@ -270,7 +278,7 @@ function next(c){if(c.list.length){const s=shelves[c.list[0]];c.phase='go';route
 function leave(c,happy){c.phase='out';route(c,0,10.8);if(!happy){hearts--;sfx(220,160);toast('A shopper left unhappy');if(hearts<=0)over()}hud()}
 function walk(c,dt){const t=c.path[0];if(!t)return true;const p=c.m.position,dx=t[0]-p.x,dz=t[1]-p.z,d=Math.hypot(dx,dz),v=2.4*dt;
 if(d<=v){p.x=t[0];p.z=t[1];c.path.shift()}else{p.x+=dx/d*v;p.z+=dz/d*v;c.m.rotation.y=Math.atan2(dx,dz)}
-c.m.legs.forEach((l,i)=>l.rotation.x=Math.sin(clock*10+i*Math.PI)*.5);return !c.path.length}
+c.m.legs.forEach((l,i)=>l.rotation.x=Math.sin(clock*10+i*Math.PI)*.5);if(c.m.arms)c.m.arms.forEach((a,i)=>a.rotation.x=Math.sin(clock*10+i*Math.PI)*.22);return !c.path.length}
 
 const first=()=>cust.find(c=>c.phase==='queue'&&c.ready&&!c.path.length);
 function update(dt){clock+=dt;const doorOpen=cust.some(c=>c.m.position.z>8.2&&c.m.position.z<11.8);const slide=doorOpen?.43:0;leftDoor.position.x=-.55-slide;rightDoor.position.x=.55+slide;doorHandles[0].position.x=-.12-slide;doorHandles[1].position.x=.12+slide;dayElapsed+=dt;if(dayElapsed>=180){closeShop();return}const tick=Math.floor(dayElapsed);if(tick!==lastHudTick){lastHudTick=tick;hud()}spawn-=dt;
@@ -278,7 +286,7 @@ if(spawn<0&&cust.length<Math.min(8,3+S.level)){addCustomer();spawn=Math.max(2.5,
 let q=0;
 for(const c of [...cust]){const done=walk(c,dt);
 if(c.phase==='queue'){const x=4.4-q*.9;q++;if(done&&Math.abs(c.m.position.x-x)>.05)c.path=[[x,3.3]];if(done&&q===1){c.ready=true;c.m.rotation.y=Math.PI/2}c.pat-=dt*(q===1?.6:.3);if(c.pat<0)leave(c,false)}
-else if(done){c.m.legs.forEach(l=>l.rotation.x=0);
+else if(done){c.m.legs.forEach(l=>l.rotation.x=0);if(c.m.arms)c.m.arms.forEach(a=>a.rotation.x=0);
  if(c.phase==='out'){scene.remove(c.m);cust.splice(cust.indexOf(c),1)}
  else{const i=c.list[0];c.wait+=dt;c.m.rotation.y=Math.PI;
   if(S.stock[i]>0&&c.wait>1){S.stock[i]--;c.cart.push(i);c.list.shift();c.wait=0;refresh();next(c)}
