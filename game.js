@@ -24,8 +24,8 @@ setInterval(()=>{if(ac.state!=='running')return;const n=[0,4,7,12,9,7,4,7,5,9,12
 call(s=>s.game.addSettingsChangeListener(x=>{muted=x.muteAudio;vol()}));
 
 // scene
-const ren=new THREE.WebGLRenderer({antialias:devicePixelRatio<2,powerPreference:'high-performance'});
-ren.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(ren.domElement);
+const ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});
+ren.setPixelRatio(Math.min(devicePixelRatio,1.25));document.body.prepend(ren.domElement);
 const scene=new THREE.Scene;scene.background=new THREE.Color(0xb5dfe9);
 const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.rotation.order='YXZ';
 scene.add(new THREE.HemisphereLight(0xfff7e8,0x5c756a,1.05));const sun=new THREE.DirectionalLight(0xffe2b0,.7);sun.position.set(4,9,6);scene.add(sun);
