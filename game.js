@@ -146,7 +146,7 @@ for(let row=0;row<3;row++){
  t.fillStyle='#174b3d';t.font='900 34px system-ui';t.textAlign='center';t.textBaseline='middle';
  t.fillText(p[0].toUpperCase()+' - $'+p[2]+' EACH',256,37,490);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(2.42,.18),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
- m.position.set(0,.43+(2-row)*.65,.445);g.add(m);tags.push(m);
+ m.position.set(0,.43+(2-row)*.65,.445);g.add(m);tags.push({ctx:t,texture:m.material.map});
 }
 return{g,x,z,items,tags}});
 
