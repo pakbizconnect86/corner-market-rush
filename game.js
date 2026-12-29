@@ -10,7 +10,7 @@ call(s=>s.game.loadingStart());
 const P=[['Apples','🍎',4,1,0,0xe8432e],['Bread','🍞',6,2,0,0xd99a4e],['Milk','🥛',8,3,60,0xf4f8ff],['Eggs','🥚',10,4,120,0xf2dfb3],['Cereal','🥣',14,6,220,0xff8a1f],['Juice','🧃',17,7,320,0x9bd13a],['Cheese','🧀',22,9,450,0xffd21f],['Chocolate','🍫',28,11,600,0x6b3a24]];
 const fresh=()=>({level:1,coins:40,owned:[0,1],stock:[6,6,0,0,0,0,0,0],cap:0,big:0,cashier:0,restocker:0,tut:0,music:.4,sfx:.7});
 const store={get:k=>{try{return (sdk?sdk.data:localStorage).getItem(k)}catch(e){return null}},set:(k,v)=>{try{(sdk?sdk.data:localStorage).setItem(k,v)}catch(e){}}};
-let S=fresh();try{Object.assign(S,JSON.parse(store.get('cmr')||'{}'))}catch(e){}
+let S=fresh();try{Object.assign(S,JSON.parse(store.get('cmr')||'{}'))}catch(e){} S.day=Math.max(1,Number(S.day)||1);
 const save=()=>store.set('cmr',JSON.stringify(S));
 const capacity=()=>6+S.cap*3;
 
@@ -127,6 +127,14 @@ const customerScreen=sign('WELCOME!',1.2,6.1,1.78,4.58);
 customerScreen.rotation.y=Math.PI;
 
 const clerk=person(0x3366cc);clerk.position.set(6,0,5.2);clerk.rotation.y=Math.PI;
+// Player's small family car, used for the end-of-day drive-home sequence.
+const homeCar=new THREE.Group();scene.add(homeCar);homeCar.visible=false;
+box(1.75,.55,3.1,0x267e68,0,.65,0,homeCar);box(1.35,.62,1.55,0x6bc1ca,0,1.18,-.12,homeCar);
+box(1.38,.08,1.6,0xf2c35c,0,1.52,-.12,homeCar);
+for(const x of [-.78,.78])for(const z of [-.95,.95]){const w=new THREE.Mesh(ball,mat(0x202629));w.scale.set(.2,.28,.18);w.position.set(x,.38,z);homeCar.add(w)}
+box(.35,.16,.08,0xfff0a8,-.55,.72,1.57,homeCar);box(.35,.16,.08,0xfff0a8,.55,.72,1.57,homeCar);
+box(.35,.16,.08,0xe84b42,-.55,.72,-1.57,homeCar);box(.35,.16,.08,0xe84b42,.55,.72,-1.57,homeCar);
+homeCar.position.set(0,0,13.55);
 
 const shelves=P.map((p,i)=>{const g=new THREE.Group,x=-6+(i%4)*4,z=i<4?-1.8:-6.8;g.position.set(x,0,z);scene.add(g);
 box(2.6,2,.15,0x70452f,0,1,-.4,g);[.35,1,1.65].forEach(y=>box(2.6,.08,.85,0xd9a66b,0,y,0,g));
@@ -217,10 +225,10 @@ function refresh(){
 }
 
 // game state
-let state='menu',cust=[],served=0,earned=0,hearts=5,spawn=2,scan=0,auto=0,restockClock=0,yaw=0,pitch=-.12,clock=0;
+let state='menu',cust=[],served=0,earned=0,hearts=5,spawn=2,scan=0,auto=0,restockClock=0,yaw=0,pitch=-.12,clock=0,dayElapsed=0,carRide=null;
 const pos=new THREE.Vector3(0,1.65,5),keys={},joy={x:0,y:0};
 const goal=()=>({n:4+S.level*2,e:30+S.level*S.level*8+S.level*30});
-function start(){cust.forEach(c=>scene.remove(c.m));cust=[];served=earned=scan=0;hearts=5;spawn=1;pos.set(0,1.65,4);yaw=pitch=0;
+function start(){cust.forEach(c=>scene.remove(c.m));cust=[];served=earned=scan=0;hearts=5;spawn=1;dayElapsed=0;carRide=null;pos.set(0,1.65,4);yaw=pitch=0;
 S.owned.forEach(i=>S.stock[i]=Math.max(S.stock[i],3));refresh();play()}
 function play(){state='play';ov.style.display='none';$('hud').style.display='flex';audio();call(s=>s.game.gameplayStart());hud()}
 function stop(st){state=st;call(s=>s.game.gameplayStop());$('act').style.display=$('tip').style.display=$('joy').style.display='none';for(const k in keys)keys[k]=0;joy.x=joy.y=0;save()}
@@ -239,7 +247,7 @@ function walk(c,dt){const t=c.path[0];if(!t)return true;const p=c.m.position,dx=
 if(d<=v){p.x=t[0];p.z=t[1];c.path.shift()}else{p.x+=dx/d*v;p.z+=dz/d*v;c.m.rotation.y=Math.atan2(dx,dz)}
 c.m.legs.forEach((l,i)=>l.rotation.x=Math.sin(clock*10+i*Math.PI)*.5);return !c.path.length}
 
-function update(dt){clock+=dt;spawn-=dt;
+function update(dt){clock+=dt;dayElapsed+=dt;if(dayElapsed>=180){closeShop();return}spawn-=dt;
 if(spawn<0&&cust.length<Math.min(8,3+S.level)){addCustomer();spawn=Math.max(2.5,7-S.level*.4)}
 let q=0;
 for(const c of [...cust]){const done=walk(c,dt);
@@ -265,7 +273,7 @@ return null}
 function act(){if(state!=='play')return;const a=near();if(a){a.f();hud()}}
 
 let note='',noteT=0;function toast(t){note=t;noteT=2}
-function hud(){const g=goal();$('hud').innerHTML=`<span class="tag">💰 $${S.coins}</span><span class="tag">${'❤️'.repeat(Math.max(0,hearts))}</span><span class="tag">Level ${S.level}: served ${served}/${g.n}, sales $${earned}/${g.e}</span><button id="bs">Upgrades</button><button id="bp">Pause</button>`;$('bs').onclick=shop;$('bp').onclick=pause}
+function hud(){const g=goal(),mins=Math.min(12*60,Math.floor(dayElapsed*4)),hh=9+Math.floor(mins/60),mm=mins%60,tm=(hh>12?hh-12:hh)+':'+String(mm).padStart(2,'0')+(hh>=12?' PM':' AM');$('hud').innerHTML=`<span class="tag">💰 ${S.coins}</span><span class="tag">${'❤️'.repeat(Math.max(0,hearts))}</span><span class="tag">Day ${S.day} · ${tm}</span><span class="tag">Level ${S.level}: served ${served}/${g.n}, sales ${earned}/${g.e}</span><button id="bs">Upgrades</button><button id="bc">Close shop</button><button id="bp">Pause</button>`;$('bs').onclick=shop;$('bc').onclick=closeShop;$('bp').onclick=pause}
 const tips=['Walk to a shelf (WASD, or drag the left side of the screen). Drag the right side to look.','Tap the yellow button or press E to restock a shelf.','Shoppers queue at CHECKOUT. Stand behind the counter, scan each item, then take payment.'];
 function frameUI(dt){noteT-=dt;const a=near(),b=$('act'),t=$('tip');b.style.display=a?'block':'none';if(a&&b.textContent!==a.t)b.textContent=a.t;
 if(S.tut===0&&Math.hypot(pos.x,pos.z-4)>2)S.tut=1;if(S.tut===1&&a&&a.t[0]==='R')S.tut=1.5;if(S.tut===1.5&&!a)S.tut=2;if(S.tut===2&&served)S.tut=3;
@@ -277,6 +285,8 @@ function menu(){stop('menu');$('hud').style.display='none';screen(`<h1>Corner Ma
 function help(){screen('<h1>How to play</h1><p>Keep shelves full, then serve shoppers at the checkout to hit both level targets. Each shopper who gives up costs a heart. Lose all five and the day is over.</p><p>PC: WASD to move, drag or arrows to look and turn, E to act, U upgrades, P pause.</p><p>Touch: left side moves, right side looks, yellow button acts.</p>',[['Back',menu]])}
 function settings(back){screen(`<h1>Settings</h1><label>Music<input id="m" type="range" max="1" step=".05" value="${S.music}"></label><label>Sounds<input id="s" type="range" max="1" step=".05" value="${S.sfx}"></label>`,[['Done',back],['Erase progress',()=>screen('<p>Erase all coins, levels and upgrades?</p>',[['Keep progress',()=>settings(back)],['Erase',()=>{S=fresh();save();refresh();menu()}]])]]);
 for(const [id,k] of [['m','music'],['s','sfx']])$(id).oninput=e=>{S[k]=+e.target.value;vol();save()}}
+function closeShop(){if(state!=='play')return;stop('closing');cust.forEach(c=>scene.remove(c.m));cust=[];$('hud').style.display='none';$('act').style.display=$('tip').style.display='none';homeCar.position.set(0,0,13.55);homeCar.visible=true;carRide={time:0};toast('Closing time — driving home');}
+function finishDriveHome(){homeCar.visible=false;S.day++;save();screen(`<h1>Good night!</h1><p>Day finished. You served ${served} shoppers and made ${earned} in sales.</p><p>Your car brought you home. Rest up — tomorrow is Day ${S.day}!</p>`,[[`Open shop · Day ${S.day}`,start],['Main menu',menu]])}
 function pause(){if(state!=='play')return;stop('pause');screen('<h1>Paused</h1>',[['Resume',play],['Settings',()=>{const back=()=>screen('<h1>Paused</h1>',[['Resume',play],['Main menu',menu]]);settings(back)}],['Restart level',start],['Main menu',menu]])}
 function shop(){if(state==='play')stop('shop');const list=[];
 const buy=(label,cost,fn)=>list.push([`${label}: $${cost}`,()=>{S.coins-=cost;fn();refresh();save();sfx(520,780);shop()},S.coins<cost]);
@@ -315,6 +325,6 @@ function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/inne
 addEventListener('resize',resize);resize();
 let last=0;ren.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;
 if(state==='play'){move(dt);update(dt);if(state==='play')frameUI(dt)}
-clerk.visible=!!S.cashier;cam.position.copy(pos);cam.rotation.set(pitch,yaw,0);ren.render(scene,cam)});
+clerk.visible=!!S.cashier;if(carRide){carRide.time+=dt;homeCar.position.z+=dt*5;cam.position.set(homeCar.position.x,homeCar.position.y+5,homeCar.position.z-7);cam.lookAt(homeCar.position.x,1.1,homeCar.position.z+5);if(carRide.time>3.2){carRide=null;finishDriveHome()}}else{cam.position.copy(pos);cam.rotation.set(pitch,yaw,0)}ren.render(scene,cam)});
 refresh();call(s=>s.game.loadingStop());menu();
 })();
