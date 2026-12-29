@@ -225,10 +225,10 @@ function refresh(){
 }
 
 // game state
-let state='menu',cust=[],served=0,earned=0,hearts=5,spawn=2,scan=0,auto=0,restockClock=0,yaw=0,pitch=-.12,clock=0,dayElapsed=0,carRide=null;
+let state='menu',cust=[],served=0,earned=0,hearts=5,spawn=2,scan=0,auto=0,restockClock=0,yaw=0,pitch=-.12,clock=0,dayElapsed=0,lastHudTick=-1,carRide=null;
 const pos=new THREE.Vector3(0,1.65,5),keys={},joy={x:0,y:0};
 const goal=()=>({n:4+S.level*2,e:30+S.level*S.level*8+S.level*30});
-function start(){cust.forEach(c=>scene.remove(c.m));cust=[];served=earned=scan=0;hearts=5;spawn=1;dayElapsed=0;carRide=null;pos.set(0,1.65,4);yaw=pitch=0;
+function start(){cust.forEach(c=>scene.remove(c.m));cust=[];served=earned=scan=0;hearts=5;spawn=1;dayElapsed=0;lastHudTick=-1;carRide=null;pos.set(0,1.65,4);yaw=pitch=0;
 S.owned.forEach(i=>S.stock[i]=Math.max(S.stock[i],3));refresh();play()}
 function play(){state='play';ov.style.display='none';$('hud').style.display='flex';audio();call(s=>s.game.gameplayStart());hud()}
 function stop(st){state=st;call(s=>s.game.gameplayStop());$('act').style.display=$('tip').style.display=$('joy').style.display='none';for(const k in keys)keys[k]=0;joy.x=joy.y=0;save()}
@@ -247,7 +247,7 @@ function walk(c,dt){const t=c.path[0];if(!t)return true;const p=c.m.position,dx=
 if(d<=v){p.x=t[0];p.z=t[1];c.path.shift()}else{p.x+=dx/d*v;p.z+=dz/d*v;c.m.rotation.y=Math.atan2(dx,dz)}
 c.m.legs.forEach((l,i)=>l.rotation.x=Math.sin(clock*10+i*Math.PI)*.5);return !c.path.length}
 
-function update(dt){clock+=dt;dayElapsed+=dt;if(dayElapsed>=180){closeShop();return}spawn-=dt;
+function update(dt){clock+=dt;dayElapsed+=dt;if(dayElapsed>=180){closeShop();return}const tick=Math.floor(dayElapsed);if(tick!==lastHudTick){lastHudTick=tick;hud()}spawn-=dt;
 if(spawn<0&&cust.length<Math.min(8,3+S.level)){addCustomer();spawn=Math.max(2.5,7-S.level*.4)}
 let q=0;
 for(const c of [...cust]){const done=walk(c,dt);
