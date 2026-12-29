@@ -307,7 +307,7 @@ if(!S.big)buy('Expand store + new wide aisle',300,()=>S.big=1);
 if(S.cap<3)buy('Deeper shelves (+3 items)',90*(S.cap+1),()=>S.cap++);
 if(S.cashier<2)buy(S.cashier?'Faster cashier':'Hire a cashier',250+S.cashier*350,()=>S.cashier++);
 if((S.restocker||0)<2)buy(S.restocker?'Add a second stock worker':'Hire a stock worker',350+(S.restocker||0)*300,()=>{S.restocker=(S.restocker||0)+1});
-if(!S.manager)buy('Hire product manager',650,()=>S.manager=1);
+if(S.big&&!S.manager)buy('Hire product manager',650,()=>S.manager=1);
 screen(`<h1>Upgrades</h1><p>You have $${S.coins}</p>`,[...list,['Back to the store',()=>{play()}]])}
 function win(){stop('win');const bonus=25+S.level*15;S.coins+=bonus;const lv=S.level++;save();sfx(523,659,784,1047);call(s=>s.game.happytime());let taken=false;
 const after=fn=>()=>{if(sdk)ad('midgame',fn);else fn()};
