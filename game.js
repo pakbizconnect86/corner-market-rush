@@ -167,7 +167,21 @@ sphere(.025,[1,1,1],-.18,1.17,.22,0xe65b45);
 return g
 }
 
-function refresh(){shelves.forEach((s,i)=>{s.g.visible=S.owned.includes(i);s.items.forEach((m,n)=>m.visible=n<S.stock[i])});barrier.visible=closed.visible=!S.big}
+function refresh(){
+ shelves.forEach((s,i)=>{
+  s.g.visible=S.owned.includes(i);
+  s.items.forEach((m,n)=>m.visible=n<S.stock[i]);
+  if(s.tags)s.tags.forEach(({ctx,texture})=>{
+   ctx.clearRect(0,0,512,72);
+   ctx.fillStyle=S.stock[i]<=1?'#ffe0d9':'#fff4d4';ctx.fillRect(0,0,512,72);
+   ctx.strokeStyle=S.stock[i]<=1?'#d94d3f':'#d59b38';ctx.lineWidth=8;ctx.strokeRect(4,4,504,64);
+   ctx.fillStyle=S.stock[i]<=1?'#9b3028':'#174b3d';ctx.font='900 30px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillText(P[i][0].toUpperCase()+'  PRICE '+P[i][2]+'  STOCK '+S.stock[i]+'/'+capacity(),256,37,490);
+   texture.needsUpdate=true;
+  });
+ });
+ barrier.visible=closed.visible=!S.big;
+}
 
 // game state
 let state='menu',cust=[],served=0,earned=0,hearts=5,spawn=2,scan=0,auto=0,yaw=0,pitch=-.12,clock=0;
