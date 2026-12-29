@@ -155,9 +155,9 @@ box(2.72,2.16,.18,0x31564b,0,1.08,-.43,g);box(2.58,2.02,.035,0x9a7652,0,1.08,-.3
 const items=[];
 for(let n=0;n<15;n++){
  const row=n/5|0,col=n%5,round=i===0||i===3,xx=-1.02+col*.51,yy=.58+(2-row)*.65;
- const height=round?.32:(i===2||i===5?.5:.43);
+ const height=round ? .32 : ((i===2||i===5) ? .5 : .43);
  let item;
- if(round){item=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),mat(p[5]));item.scale.set(.9,1,.9);item.position.set(xx,yy,.13);g.add(item)}
+ if(round){item=new THREE.Mesh(ball,mat(p[5]));item.scale.set(.38,.38,.38);item.position.set(xx,yy,.13);g.add(item)}
  else {item=box(.32,height,.31,p[5],xx,yy,.13,g);if(i===1||i===4||i===7){box(.34,.055,.32,0xffe3a2,xx,yy+height*.5,.13,g);box(.08,.12,.025,0xf8f1d8,xx,yy,.295,g)}}
  // small front-facing product badge / packaging stripe
  if(!round){const stripe=box(.23,.045,.018,i===2?0x4e9fc0:i===4?0xffd34d:0xf5eee0,xx,yy,.292,g);stripe.material=new THREE.MeshBasicMaterial({color:stripe.material.color})}
