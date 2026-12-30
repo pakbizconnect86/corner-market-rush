@@ -358,7 +358,7 @@ const blocked=(x,z)=>Math.abs(x)>10.6||z>19.2||(z>8.7&&Math.abs(x)>1.25)||z<(S.b
 function move(dt){yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*2.2*dt;
 let f=(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)-joy.y,r=(keys.KeyD||0)-(keys.KeyA||0)+joy.x;const l=Math.max(1,Math.hypot(f,r)),v=4.2*dt/l;
 const x=pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*v,z=pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*v;if(!blocked(x,pos.z))pos.x=x;if(!blocked(pos.x,z))pos.z=z}
-function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?85:68;cam.updateProjectionMatrix()}
+function resize(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),portrait=h>w;ren.setPixelRatio(Math.min(window.devicePixelRatio||1,portrait?1:1.15));ren.setSize(w,h,false);ren.domElement.style.width='100vw';ren.domElement.style.height='100dvh';cam.aspect=w/h;cam.fov=portrait?102:68;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=0;ren.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;
 if(state==='play'){move(dt);update(dt);if(state==='play')frameUI(dt)}
