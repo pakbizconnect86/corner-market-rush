@@ -1,7 +1,8 @@
 (async()=>{
 const $=i=>document.getElementById(i),ov=$('ov'),card=$('card'),R=Math.random;
 let sdk=null;
-try{const s=window.CrazyGames.SDK;await s.init();if(s.environment!=='disabled')sdk=s}catch(e){}
+// Never let a slow or blocked ad-network SDK prevent the game from starting.
+try{const s=window.CrazyGames?.SDK;if(s){await Promise.race([Promise.resolve(s.init()),new Promise(resolve=>setTimeout(resolve,1800))]);if(s.environment!=='disabled')sdk=s}}catch(e){}
 const call=f=>{try{if(sdk)f(sdk)}catch(e){}};
 if(!window.THREE){card.innerHTML='<p>The 3D engine did not load. Check your connection and reload.</p>';return}
 call(s=>s.game.loadingStart());
@@ -33,7 +34,8 @@ call(s=>s.game.addSettingsChangeListener(x=>{muted=x.muteAudio;vol()}));
 
 // scene
 let ren;try{ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});}catch(e){card.innerHTML='<h1>3D loading issue</h1><p>Your browser could not start the 3D store. Close other tabs, then reload the game.</p>';return}
-ren.setPixelRatio(Math.min(devicePixelRatio,1.2));ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;document.body.prepend(ren.domElement);
+ren.setPixelRatio(Math.min(window.devicePixelRatio||1,1.15));ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;document.body.prepend(ren.domElement);
+ren.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();$('hud').style.display='none';ov.style.display='flex';card.innerHTML='<h1>Graphics paused</h1><p>Your phone paused the 3D graphics. Reload the game to continue.</p><button onclick="location.reload()">Reload game</button>'});
 const scene=new THREE.Scene;scene.background=new THREE.Color(0xb5dfe9);
 const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.rotation.order='YXZ';
 scene.add(new THREE.HemisphereLight(0xfff8e9,0x4c665c,1.35));const sun=new THREE.DirectionalLight(0xffe6bd,1.05);sun.position.set(-5,12,8);scene.add(sun);const fill=new THREE.DirectionalLight(0xc5f1ff,.38);fill.position.set(8,7,-8);scene.add(fill);
@@ -275,7 +277,7 @@ if(a.z<-3){path.push([a.x,-5.4],[lane(a.x),-5.4],[lane(a.x),-.3])}else if(a.z<0)
 if(z<-3)path.push([lane(x),-.3],[lane(x),-5.4]);else if(z<0)path.push([x,-.3]);else path.push([a.x,2.4]);
 path.push([x,z]);c.path=path}
 function next(c){if(c.list.length){const s=shelves[c.list[0]];c.phase='go';route(c,s.x+R()-.5,s.z+1.3)}else if(c.cart.length){c.phase='queue';route(c,4.4,3.3)}else leave(c,false)}
-function leave(c,happy){c.phase='out';route(c,0,10.8);if(!happy){hearts--;sfx(220,160);toast('A shopper left unhappy');if(hearts<=0)over()}hud()}
+function leave(c,happy){if(!happy&&c.phase==='queue')scan=0;c.phase='out';route(c,0,10.8);if(!happy){hearts--;sfx(220,160);toast('A shopper left unhappy');if(hearts<=0)over()}hud()}
 function walk(c,dt){const t=c.path[0];if(!t)return true;const p=c.m.position,dx=t[0]-p.x,dz=t[1]-p.z,d=Math.hypot(dx,dz),v=2.4*dt;
 if(d<=v){p.x=t[0];p.z=t[1];c.path.shift()}else{p.x+=dx/d*v;p.z+=dz/d*v;c.m.rotation.y=Math.atan2(dx,dz)}
 c.m.legs.forEach((l,i)=>l.rotation.x=Math.sin(clock*10+i*Math.PI)*.5);if(c.m.arms)c.m.arms.forEach((a,i)=>a.rotation.x=Math.sin(clock*10+i*Math.PI)*.22);return !c.path.length}
@@ -295,8 +297,8 @@ if(state!=='play')return}
 if(S.cashier&&first()){auto+=dt;if(auto>1.6-S.cashier*.4){auto=0;checkout()}}
 if(S.restocker){restockClock+=dt;if(restockClock>Math.max(4,13-S.restocker*3)){restockClock=0;const i=S.owned.find(i=>S.stock[i]<capacity()&&S.coins>=P[i][3]);if(i!==undefined){S.coins-=P[i][3];S.stock[i]++;refresh();toast('Stock worker restocked '+P[i][0]);hud();save()}}}
 if(S.manager){managerClock+=dt;if(managerClock>Math.max(5,10-S.manager*2)){managerClock=0;const candidates=S.owned.filter(i=>S.stock[i]<capacity()&&S.coins>=P[i][3]).sort((a,b)=>S.stock[a]/capacity()-S.stock[b]/capacity());const i=candidates[0];if(i!==undefined){S.coins-=P[i][3];S.stock[i]++;refresh();toast('Manager organised '+P[i][0]+' stock');hud();save()}}}}
-function checkout(){const c=first();if(!c)return;if(scan<c.cart.length){scan++;sfx(1200);return}
-const total=c.cart.reduce((a,i)=>a+P[i][2],0);S.coins+=total;earned+=total;served++;scan=0;sfx(660,880,1320);toast('+$'+total);leave(c,true);
+function checkout(){const c=first();if(!c)return;if(scan<c.cart.length){scan++;scanGlass.material.color.setHex(0x55e58b);setTimeout(()=>scanGlass.material.color.setHex(0xff554e),180);sfx(1200);return}
+const total=c.cart.reduce((a,i)=>a+P[i][2],0);scanGlass.material.color.setHex(0x55e58b);setTimeout(()=>scanGlass.material.color.setHex(0xff554e),260);S.coins+=total;earned+=total;served++;scan=0;sfx(660,880,1320);toast('+$'+total);leave(c,true);
 const g=goal();if(served>=g.n&&earned>=g.e)win();else save()}
 
 function near(){if(Math.hypot(pos.x-6,pos.z-5)<1.8){const c=first();return c?{t:scan<c.cart.length?`Scan ${P[c.cart[scan]][1]} (${scan+1}/${c.cart.length})`:'Take payment $'+c.cart.reduce((a,i)=>a+P[i][2],0),f:checkout}:null}
@@ -362,4 +364,4 @@ let last=0;ren.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;
 if(state==='play'){move(dt);update(dt);if(state==='play')frameUI(dt)}
 clerk.visible=!!S.cashier;manager.visible=!!S.manager;if(carRide){carRide.time+=dt;homeCar.position.z+=dt*5;cam.position.set(homeCar.position.x,homeCar.position.y+5,homeCar.position.z-7);cam.lookAt(homeCar.position.x,1.1,homeCar.position.z+5);if(carRide.time>3.2){carRide=null;finishDriveHome()}}else{cam.position.copy(pos);cam.rotation.set(pitch,yaw,0)}ren.render(scene,cam)});
 refresh();call(s=>s.game.loadingStop());menu();
-})();
+})().catch(error=>{const card=document.getElementById('card'),ov=document.getElementById('ov');if(card&&ov){ov.style.display='flex';card.innerHTML='<h1>Game loading issue</h1><p>The store hit an unexpected problem. Reload the game and try again.</p><button onclick="location.reload()">Reload game</button>'}console.error('Corner Market Rush:',error)});
