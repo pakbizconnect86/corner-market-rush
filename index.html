@@ -4,7 +4,18 @@
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 :root{color-scheme:light}
 html,body{height:100%;overflow:hidden;touch-action:none;font:650 14px/1.4 system-ui,-apple-system,sans-serif;color:#17352f;background:#b9dfe8}
-canvas{display:block;outline:0}
+canvas{display:block;outline:0;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none}
+@media (orientation:portrait){
+  #hud{top:env(safe-area-inset-top);left:0;right:0;padding:7px;gap:5px;max-height:31vh;overflow:hidden}
+  #hud .tag{min-height:32px;padding:5px 8px;font-size:11px;border-radius:10px}
+  #hud .tag:nth-child(3){flex-basis:auto;order:initial}
+  #hud .tag:nth-child(4){flex-basis:100%;order:5}
+  #hud button{min-height:34px;padding:6px 9px;font-size:11px}
+  #tip{top:calc(116px + env(safe-area-inset-top));width:94%;font-size:12px}
+  #act{bottom:calc(16px + env(safe-area-inset-bottom));width:min(86%,360px);min-height:54px}
+  #joy{width:94px;height:94px}
+  #joy:after{left:27px;top:27px}
+}
 #hud{position:fixed;z-index:3;top:env(safe-area-inset-top);left:0;right:0;display:none;gap:9px;padding:13px;flex-wrap:wrap;align-items:center;pointer-events:none}
 .tag{display:flex;align-items:center;min-height:45px;background:linear-gradient(145deg,#fffef9,#e7f2e9);border:1px solid #ffffffd9;border-radius:15px;padding:9px 14px;box-shadow:0 7px 22px #163a3438,inset 0 1px #fff;font-size:clamp(11px,2.8vw,14px);font-weight:900;color:#173c34}
 #hud button{pointer-events:auto;width:auto;margin-left:auto}#hud button+button{margin-left:0}
