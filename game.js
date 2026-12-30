@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),ov=$('ov'),card=$('card'),R=Math.random;
 let sdk=null;
 // Never let a slow or blocked ad-network SDK prevent the game from starting.
-try{const s=window.CrazyGames?.SDK;if(s){await Promise.race([Promise.resolve(s.init()),new Promise(resolve=>setTimeout(resolve,1800))]);if(s.environment!=='disabled')sdk=s}}catch(e){}
+try{const s=window.CrazyGames?.SDK;if(s){const ready=await Promise.race([Promise.resolve(s.init()).then(()=>true),new Promise(resolve=>setTimeout(()=>resolve(false),1800))]);if(ready&&s.environment!=='disabled')sdk=s}}catch(e){}
 const call=f=>{try{if(sdk)f(sdk)}catch(e){}};
 if(!window.THREE){card.innerHTML='<p>The 3D engine did not load. Check your connection and reload.</p>';return}
 call(s=>s.game.loadingStart());
