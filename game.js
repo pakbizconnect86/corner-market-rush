@@ -35,6 +35,14 @@ call(s=>s.game.addSettingsChangeListener(x=>{muted=x.muteAudio;vol()}));
 // scene
 let ren;try{ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});}catch(e){card.innerHTML='<h1>3D loading issue</h1><p>Your browser could not start the 3D store. Close other tabs, then reload the game.</p>';return}
 ren.setPixelRatio(Math.min(window.devicePixelRatio||1,1.15));ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;ren.physicallyCorrectLights=true;document.body.prepend(ren.domElement);
+let composer=null,bloomPass=null;
+if(window.EffectComposer&&window.RenderPass&&window.UnrealBloomPass){
+ try{
+  composer=new EffectComposer(ren);composer.addPass(new RenderPass(scene,cam));
+  bloomPass=new UnrealBloomPass(new THREE.Vector2(Math.max(1,innerWidth*.55),Math.max(1,innerHeight*.55)),.72,.38,.82);
+  composer.addPass(bloomPass);composer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));composer.setSize(innerWidth,innerHeight);
+ }catch(e){composer=null;bloomPass=null}
+}
 ren.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();$('hud').style.display='none';ov.style.display='flex';card.innerHTML='<h1>Graphics paused</h1><p>Your phone paused the 3D graphics. Reload the game to continue.</p><button onclick="location.reload()">Reload game</button>'});
 const scene=new THREE.Scene;scene.background=new THREE.Color(0xb5dfe9);
 const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.rotation.order='YXZ';
@@ -122,7 +130,7 @@ function outdoorLamp(x,z){
  box(.12,2.7,.12,0x425653,x,1.35,z);
  box(.48,.12,.48,0x344b46,x,2.72,z);
  const glow=box(.38,.08,.38,0xffe4a1,x,2.64,z);
- glow.material=new THREE.MeshBasicMaterial({color:0xffe4a1});
+ glow.material=new THREE.MeshStandardMaterial({color:0xffe4a1,emissive:0xffbd54,emissiveIntensity:2.8,roughness:.25});
 }
 outdoorLamp(-7.8,11.2);outdoorLamp(7.8,11.2);
 planter(-6.5,10.9);planter(6.5,10.9);
@@ -167,7 +175,7 @@ const belt=box(1.08,.055,.72,0x253b3b,5.45,1.205,4.18);
 for(let z=3.91;z<=4.42;z+=.13){const roller=box(.045,.025,.68,0x9eb7ad,5.45,1.245,z);roller.rotation.z=0}
 box(.42,.045,.46,0x273b42,6.42,1.235,4.18);
 const scanner=box(.25,.055,.22,0x19282c,5.98,1.27,4.49);
-const scanGlass=box(.17,.018,.12,0xff544c,5.98,1.31,4.49);scanGlass.material=new THREE.MeshBasicMaterial({color:0xff554e});
+const scanGlass=box(.17,.018,.12,0xff544c,5.98,1.31,4.49);scanGlass.material=new THREE.MeshStandardMaterial({color:0xff554e,emissive:0xff1f12,emissiveIntensity:2.2,roughness:.2});
 box(.34,.22,.28,0x243b43,7.05,1.28,4.43);
 box(.27,.14,.025,0x7fe0dc,7.05,1.31,4.57);
 sign('PAY HERE',1.05,7.05,1.9,4.2);
@@ -439,10 +447,10 @@ const blocked=(x,z)=>Math.abs(x)>10.6||z>19.2||(z>8.7&&Math.abs(x)>1.25)||z<(S.b
 function move(dt){yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*2.2*dt;
 let f=(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)-joy.y,r=(keys.KeyD||0)-(keys.KeyA||0)+joy.x;const l=Math.max(1,Math.hypot(f,r)),v=4.2*dt/l;
 const x=pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*r)*v,z=pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*r)*v;if(!blocked(x,pos.z))pos.x=x;if(!blocked(pos.x,z))pos.z=z}
-function resize(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),portrait=h>w;ren.setPixelRatio(Math.min(window.devicePixelRatio||1,portrait?1:1.15));ren.setSize(w,h,false);ren.domElement.style.width='100vw';ren.domElement.style.height='100dvh';cam.aspect=w/h;cam.fov=portrait?102:68;cam.updateProjectionMatrix()}
+function resize(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),portrait=h>w;ren.setPixelRatio(Math.min(window.devicePixelRatio||1,portrait?1:1.15));ren.setSize(w,h,false);if(composer){composer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));composer.setSize(w,h);if(bloomPass)bloomPass.resolution.set(Math.max(1,w*.55),Math.max(1,h*.55))}ren.domElement.style.width='100vw';ren.domElement.style.height='100dvh';cam.aspect=w/h;cam.fov=portrait?102:68;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=0;ren.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;
 if(state==='play'){move(dt);update(dt);if(state==='play')frameUI(dt)}
-clerk.visible=!!S.cashier;manager.visible=!!S.manager;if(carRide){carRide.time+=dt;homeCar.position.z+=dt*5;cam.position.set(homeCar.position.x,homeCar.position.y+5,homeCar.position.z-7);cam.lookAt(homeCar.position.x,1.1,homeCar.position.z+5);if(carRide.time>3.2){carRide=null;finishDriveHome()}}else{cam.position.copy(pos);cam.rotation.set(pitch,yaw,0)}renderPlanarReflection();ren.render(scene,cam)});
+clerk.visible=!!S.cashier;manager.visible=!!S.manager;if(carRide){carRide.time+=dt;homeCar.position.z+=dt*5;cam.position.set(homeCar.position.x,homeCar.position.y+5,homeCar.position.z-7);cam.lookAt(homeCar.position.x,1.1,homeCar.position.z+5);if(carRide.time>3.2){carRide=null;finishDriveHome()}}else{cam.position.copy(pos);cam.rotation.set(pitch,yaw,0)}renderPlanarReflection();if(composer)composer.render();else ren.render(scene,cam)});
 refresh();call(s=>s.game.loadingStop());menu();
 })().catch(error=>{const card=document.getElementById('card'),ov=document.getElementById('ov');if(card&&ov){ov.style.display='flex';card.innerHTML='<h1>Game loading issue</h1><p>The store hit an unexpected problem. Reload the game and try again.</p><button onclick="location.reload()">Reload game</button>'}console.error('Corner Market Rush:',error)});
