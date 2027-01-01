@@ -34,12 +34,22 @@ call(s=>s.game.addSettingsChangeListener(x=>{muted=x.muteAudio;vol()}));
 
 // scene
 let ren;try{ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});}catch(e){card.innerHTML='<h1>3D loading issue</h1><p>Your browser could not start the 3D store. Close other tabs, then reload the game.</p>';return}
-ren.setPixelRatio(Math.min(window.devicePixelRatio||1,1.15));ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;document.body.prepend(ren.domElement);
+ren.setPixelRatio(Math.min(window.devicePixelRatio||1,1.15));ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;ren.physicallyCorrectLights=true;document.body.prepend(ren.domElement);
 ren.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();$('hud').style.display='none';ov.style.display='flex';card.innerHTML='<h1>Graphics paused</h1><p>Your phone paused the 3D graphics. Reload the game to continue.</p><button onclick="location.reload()">Reload game</button>'});
 const scene=new THREE.Scene;scene.background=new THREE.Color(0xb5dfe9);
 const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.rotation.order='YXZ';
 scene.add(new THREE.HemisphereLight(0xfff8e9,0x4c665c,1.35));const sun=new THREE.DirectionalLight(0xffe6bd,1.05);sun.position.set(-5,12,8);scene.add(sun);const fill=new THREE.DirectionalLight(0xc5f1ff,.38);fill.position.set(8,7,-8);scene.add(fill);
-const mats={},mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+// PBR material library: subtle procedural surface grain adds tactile detail without external texture downloads.
+const pbrPixels=new Uint8Array(128*128*4);
+let pbrSeed=73421;
+for(let i=0;i<128*128;i++){
+ pbrSeed=(pbrSeed*1664525+1013904223)>>>0;
+ const v=112+((pbrSeed>>>24)%112),j=i*4;
+ pbrPixels[j]=pbrPixels[j+1]=pbrPixels[j+2]=v;pbrPixels[j+3]=255;
+}
+const pbrGrain=new THREE.DataTexture(pbrPixels,128,128,THREE.RGBAFormat);
+pbrGrain.wrapS=pbrGrain.wrapT=THREE.RepeatWrapping;pbrGrain.repeat.set(3,3);pbrGrain.needsUpdate=true;
+const mats={},mat=c=>mats[c]||(mats[c]=new THREE.MeshStandardMaterial({color:c,roughness:.78,metalness:.04,bumpMap:pbrGrain,bumpScale:.018,roughnessMap:pbrGrain}));
 const geo=new THREE.BoxGeometry(1,1,1),ball=new THREE.SphereGeometry(.5,10,8),sphereGeometryCache={},cylinderGeometryCache={};
 function box(w,h,d,c,x,y,z,par=scene,g=geo){const m=new THREE.Mesh(g,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);par.add(m);return m}
 function sign(text,w,x,y,z,par=scene){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#123f35';g.fillRect(0,0,512,128);g.fillStyle='#f4bd4c';g.fillRect(0,0,512,10);g.fillStyle='#fffdf2';g.font='950 56px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,68,480);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));m.position.set(x,y,z);par.add(m);return m}
