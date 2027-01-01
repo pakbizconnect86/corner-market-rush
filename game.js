@@ -59,7 +59,33 @@ if(window.EffectComposer&&window.RenderPass&&window.UnrealBloomPass){
  try{
   composer=new EffectComposer(ren);composer.addPass(new RenderPass(scene,cam));
   bloomPass=new UnrealBloomPass(new THREE.Vector2(Math.max(1,innerWidth*.55),Math.max(1,innerHeight*.55)),.72,.38,.82);
-  composer.addPass(bloomPass);composer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));composer.setSize(innerWidth,innerHeight);
+  composer.addPass(bloomPass);
+  // Cinematic colour grade: richer shop colours, warm highlights and gently cool shadows.
+  if(window.ShaderPass){
+   const gradePass=new ShaderPass({
+    uniforms:{
+     tDiffuse:{value:null},uSaturation:{value:1.12},uContrast:{value:1.055},
+     uBrightness:{value:1.015},uWarmth:{value:.035},uVignette:{value:.13}
+    },
+    vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`uniform sampler2D tDiffuse;uniform float uSaturation;uniform float uContrast;uniform float uBrightness;uniform float uWarmth;uniform float uVignette;varying vec2 vUv;
+     void main(){
+      vec3 c=texture2D(tDiffuse,vUv).rgb;
+      float l=dot(c,vec3(.2126,.7152,.0722));
+      c=mix(vec3(l),c,uSaturation);
+      c=(c-.5)*uContrast+.5;
+      c*=uBrightness;
+      float shadow=1.0-smoothstep(.12,.78,l);
+      c.r+=uWarmth*(1.0-shadow*.65);c.b-=uWarmth*.55;
+      c+=vec3(-.012,.002,.018)*shadow;
+      vec2 p=vUv-.5;float vignette=1.0-uVignette*smoothstep(.22,.78,length(p));
+      c*=vignette;
+      gl_FragColor=vec4(max(c,vec3(0.0)),1.0);
+     }`
+   });
+   composer.addPass(gradePass);
+  }
+  composer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));composer.setSize(innerWidth,innerHeight);
  }catch(e){composer=null;bloomPass=null}
 }
 scene.add(new THREE.HemisphereLight(0xfff8e9,0x4c665c,1.35));const sun=new THREE.DirectionalLight(0xffe6bd,1.05);sun.position.set(-5,12,8);scene.add(sun);const fill=new THREE.DirectionalLight(0xc5f1ff,.38);fill.position.set(8,7,-8);scene.add(fill);
