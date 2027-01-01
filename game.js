@@ -36,6 +36,25 @@ call(s=>s.game.addSettingsChangeListener(x=>{muted=x.muteAudio;vol()}));
 let ren;try{ren=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});}catch(e){card.innerHTML='<h1>3D loading issue</h1><p>Your browser could not start the 3D store. Close other tabs, then reload the game.</p>';return}
 ren.setPixelRatio(Math.min(window.devicePixelRatio||1,1.15));ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;ren.physicallyCorrectLights=true;document.body.prepend(ren.domElement);
 let composer=null,bloomPass=null;
+ren.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();$('hud').style.display='none';ov.style.display='flex';card.innerHTML='<h1>Graphics paused</h1><p>Your phone paused the 3D graphics. Reload the game to continue.</p><button onclick="location.reload()">Reload game</button>'});
+const scene=new THREE.Scene;scene.background=new THREE.Color(0xb5dfe9);
+scene.fog=new THREE.FogExp2(0xc8dcd2,.0105);
+// Low-lying volumetric-style fog banks: soft procedural density, layered through the aisles.
+const fogUniforms={uTime:{value:0},uTint:{value:new THREE.Color(0xc9ddd2)}};
+const fogMaterial=new THREE.ShaderMaterial({
+ uniforms:fogUniforms,transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ vertexShader:`varying vec2 vUv; varying vec3 vWorld; void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.0);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform float uTime;uniform vec3 uTint;varying vec2 vUv;varying vec3 vWorld;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+ void main(){vec2 p=(vUv-.5)*2.0;float edge=1.0-smoothstep(.18,1.0,length(p));float n=noise(vUv*5.0+vec2(uTime*.018,-uTime*.011));float n2=noise(vUv*11.0-vec2(uTime*.012,uTime*.009));float density=edge*smoothstep(.22,.82,n*.65+n2*.35);float alpha=density*.105;gl_FragColor=vec4(uTint,alpha);}`
+});
+const fogVolumes=[];
+for(const [x,z,w,d] of [[-5,-3,8,5],[4,-4,8,5],[0,3,13,5],[-4,7,7,3],[5,7,7,3]]){
+ const fog=new THREE.Mesh(new THREE.PlaneGeometry(w,d),fogMaterial.clone());
+ fog.rotation.x=-Math.PI/2;fog.position.set(x,.22+(fogVolumes.length%2)*.09,z);fog.renderOrder=1;scene.add(fog);fogVolumes.push(fog);
+}
+const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.rotation.order='YXZ';
 if(window.EffectComposer&&window.RenderPass&&window.UnrealBloomPass){
  try{
   composer=new EffectComposer(ren);composer.addPass(new RenderPass(scene,cam));
@@ -43,9 +62,6 @@ if(window.EffectComposer&&window.RenderPass&&window.UnrealBloomPass){
   composer.addPass(bloomPass);composer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));composer.setSize(innerWidth,innerHeight);
  }catch(e){composer=null;bloomPass=null}
 }
-ren.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();$('hud').style.display='none';ov.style.display='flex';card.innerHTML='<h1>Graphics paused</h1><p>Your phone paused the 3D graphics. Reload the game to continue.</p><button onclick="location.reload()">Reload game</button>'});
-const scene=new THREE.Scene;scene.background=new THREE.Color(0xb5dfe9);
-const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.rotation.order='YXZ';
 scene.add(new THREE.HemisphereLight(0xfff8e9,0x4c665c,1.35));const sun=new THREE.DirectionalLight(0xffe6bd,1.05);sun.position.set(-5,12,8);scene.add(sun);const fill=new THREE.DirectionalLight(0xc5f1ff,.38);fill.position.set(8,7,-8);scene.add(fill);
 // PBR material library: subtle procedural surface grain adds tactile detail without external texture downloads.
 const pbrPixels=new Uint8Array(128*128*4);
@@ -451,6 +467,6 @@ function resize(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),portr
 addEventListener('resize',resize);resize();
 let last=0;ren.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;
 if(state==='play'){move(dt);update(dt);if(state==='play')frameUI(dt)}
-clerk.visible=!!S.cashier;manager.visible=!!S.manager;if(carRide){carRide.time+=dt;homeCar.position.z+=dt*5;cam.position.set(homeCar.position.x,homeCar.position.y+5,homeCar.position.z-7);cam.lookAt(homeCar.position.x,1.1,homeCar.position.z+5);if(carRide.time>3.2){carRide=null;finishDriveHome()}}else{cam.position.copy(pos);cam.rotation.set(pitch,yaw,0)}renderPlanarReflection();if(composer)composer.render();else ren.render(scene,cam)});
+clerk.visible=!!S.cashier;manager.visible=!!S.manager;if(carRide){carRide.time+=dt;homeCar.position.z+=dt*5;cam.position.set(homeCar.position.x,homeCar.position.y+5,homeCar.position.z-7);cam.lookAt(homeCar.position.x,1.1,homeCar.position.z+5);if(carRide.time>3.2){carRide=null;finishDriveHome()}}else{cam.position.copy(pos);cam.rotation.set(pitch,yaw,0)}fogVolumes.forEach((f,i)=>{f.material.uniforms.uTime.value=clock+i*3});renderPlanarReflection();if(composer)composer.render();else ren.render(scene,cam)});
 refresh();call(s=>s.game.loadingStop());menu();
 })().catch(error=>{const card=document.getElementById('card'),ov=document.getElementById('ov');if(card&&ov){ov.style.display='flex';card.innerHTML='<h1>Game loading issue</h1><p>The store hit an unexpected problem. Reload the game and try again.</p><button onclick="location.reload()">Reload game</button>'}console.error('Corner Market Rush:',error)});
