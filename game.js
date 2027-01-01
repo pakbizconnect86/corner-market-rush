@@ -53,7 +53,33 @@ const mats={},mat=c=>mats[c]||(mats[c]=new THREE.MeshStandardMaterial({color:c,r
 const geo=new THREE.BoxGeometry(1,1,1),ball=new THREE.SphereGeometry(.5,10,8),sphereGeometryCache={},cylinderGeometryCache={};
 function box(w,h,d,c,x,y,z,par=scene,g=geo){const m=new THREE.Mesh(g,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);par.add(m);return m}
 function sign(text,w,x,y,z,par=scene){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#123f35';g.fillRect(0,0,512,128);g.fillStyle='#f4bd4c';g.fillRect(0,0,512,10);g.fillStyle='#fffdf2';g.font='950 56px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,68,480);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));m.position.set(x,y,z);par.add(m);return m}
-for(let x=-12;x<12;x+=1.5)for(let z=-10.5;z<22.5;z+=1.5)box(1.48,.1,1.48,(Math.round((x+z)/1.5)&1)?0xf6efd9:0xd8e6d7,x+.75,-.05,z+.75);
+const floorTiles=[];
+for(let x=-12;x<12;x+=1.5)for(let z=-10.5;z<22.5;z+=1.5)floorTiles.push(box(1.48,.1,1.48,(Math.round((x+z)/1.5)&1)?0xf6efd9:0xd8e6d7,x+.75,-.05,z+.75));
+// Real-time planar floor reflection: a mirrored camera renders the store into a small render target.
+const reflectionTarget=new THREE.WebGLRenderTarget(512,512,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true});
+const reflectionCamera=new THREE.PerspectiveCamera();
+const reflectionMatrix=new THREE.Matrix4();
+const reflectionPlane=new THREE.Mesh(new THREE.PlaneGeometry(20,19.8),new THREE.ShaderMaterial({
+ uniforms:{reflectionMap:{value:reflectionTarget.texture},reflectionMatrix:{value:reflectionMatrix},reflectionOpacity:{value:.24}},
+ vertexShader:`uniform mat4 reflectionMatrix; varying vec4 vReflectionCoord; void main(){vec4 worldPosition=modelMatrix*vec4(position,1.0);vReflectionCoord=reflectionMatrix*worldPosition;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+ fragmentShader:`uniform sampler2D reflectionMap;uniform float reflectionOpacity;varying vec4 vReflectionCoord;void main(){vec2 uv=vReflectionCoord.xy/max(vReflectionCoord.w,0.0001);vec4 reflected=texture2D(reflectionMap,uv);gl_FragColor=vec4(reflected.rgb,reflectionOpacity*reflected.a);}`,
+ transparent:true,depthWrite:false
+}));
+reflectionPlane.rotation.x=-Math.PI/2;reflectionPlane.position.set(0,.012,-.65);reflectionPlane.renderOrder=2;scene.add(reflectionPlane);
+const reflectionBias=new THREE.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
+function renderPlanarReflection(){
+ const direction=new THREE.Vector3(),up=new THREE.Vector3(),target=new THREE.Vector3();
+ cam.updateMatrixWorld(true);cam.getWorldDirection(direction);up.setFromMatrixColumn(cam.matrixWorld,1);
+ reflectionCamera.position.copy(cam.position);reflectionCamera.position.y=-cam.position.y;
+ direction.y*=-1;up.y*=-1;target.copy(reflectionCamera.position).add(direction);
+ reflectionCamera.up.copy(up);reflectionCamera.position.y=Math.max(-30,reflectionCamera.position.y);
+ reflectionCamera.fov=cam.fov;reflectionCamera.aspect=1;reflectionCamera.near=cam.near;reflectionCamera.far=cam.far;reflectionCamera.updateProjectionMatrix();reflectionCamera.lookAt(target);reflectionCamera.updateMatrixWorld(true);
+ reflectionMatrix.copy(reflectionBias).multiply(reflectionCamera.projectionMatrix).multiply(reflectionCamera.matrixWorldInverse);
+ floorTiles.forEach(tile=>tile.visible=false);reflectionPlane.visible=false;
+ const oldTarget=ren.getRenderTarget();ren.setRenderTarget(reflectionTarget);ren.clear();ren.render(scene,reflectionCamera);ren.setRenderTarget(oldTarget);
+ floorTiles.forEach(tile=>tile.visible=true);reflectionPlane.visible=true;
+ reflectionPlane.material.uniforms.reflectionMatrix.value.copy(reflectionMatrix);
+}
 // Outdoor forecourt and parking lane
 box(18,.08,2.8,0xc7d8c9,0,-.02,10.45);
 box(18,.08,3.6,0x48575a,0,-.02,13.65);
@@ -417,6 +443,6 @@ function resize(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),portr
 addEventListener('resize',resize);resize();
 let last=0;ren.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;
 if(state==='play'){move(dt);update(dt);if(state==='play')frameUI(dt)}
-clerk.visible=!!S.cashier;manager.visible=!!S.manager;if(carRide){carRide.time+=dt;homeCar.position.z+=dt*5;cam.position.set(homeCar.position.x,homeCar.position.y+5,homeCar.position.z-7);cam.lookAt(homeCar.position.x,1.1,homeCar.position.z+5);if(carRide.time>3.2){carRide=null;finishDriveHome()}}else{cam.position.copy(pos);cam.rotation.set(pitch,yaw,0)}ren.render(scene,cam)});
+clerk.visible=!!S.cashier;manager.visible=!!S.manager;if(carRide){carRide.time+=dt;homeCar.position.z+=dt*5;cam.position.set(homeCar.position.x,homeCar.position.y+5,homeCar.position.z-7);cam.lookAt(homeCar.position.x,1.1,homeCar.position.z+5);if(carRide.time>3.2){carRide=null;finishDriveHome()}}else{cam.position.copy(pos);cam.rotation.set(pitch,yaw,0)}renderPlanarReflection();ren.render(scene,cam)});
 refresh();call(s=>s.game.loadingStop());menu();
 })().catch(error=>{const card=document.getElementById('card'),ov=document.getElementById('ov');if(card&&ov){ov.style.display='flex';card.innerHTML='<h1>Game loading issue</h1><p>The store hit an unexpected problem. Reload the game and try again.</p><button onclick="location.reload()">Reload game</button>'}console.error('Corner Market Rush:',error)});
