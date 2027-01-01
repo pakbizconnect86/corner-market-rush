@@ -164,13 +164,50 @@ box(2.72,2.16,.18,0x31564b,0,1.08,-.43,g);box(2.58,2.02,.035,0x9a7652,0,1.08,-.3
 [.35,1,1.65].forEach(y=>{box(2.72,.12,.92,0xc58d52,0,y,0,g);box(2.74,.035,.94,0xf0c477,0,y+.075,0,g);box(2.72,.08,.1,0x7d5237,0,y-.04,.46,g)});
 const items=[];
 for(let n=0;n<15;n++){
- const row=n/5|0,col=n%5,round=i===0||i===3,xx=-1.02+col*.51,yy=.58+(2-row)*.65;
- const height=round ? .32 : ((i===2||i===5) ? .5 : .43);
- let item;
- if(round){item=new THREE.Mesh(ball,mat(p[5]));item.scale.set(.38,.38,.38);item.position.set(xx,yy,.13);g.add(item)}
- else {item=box(.32,height,.31,p[5],xx,yy,.13,g);if(i===1||i===4||i===7){box(.34,.055,.32,0xffe3a2,xx,yy+height*.5,.13,g);box(.08,.12,.025,0xf8f1d8,xx,yy,.295,g)}}
- // small front-facing product badge / packaging stripe
- if(!round){const stripe=box(.23,.045,.018,i===2?0x4e9fc0:i===4?0xffd34d:0xf5eee0,xx,yy,.292,g);stripe.material=new THREE.MeshBasicMaterial({color:stripe.material.color})}
+ const row=n/5|0,col=n%5,xx=-1.02+col*.51,yy=.58+(2-row)*.65;
+ // Individual assembled product models with visible caps, labels, leaves and packaging.
+ const item=new THREE.Group();item.position.set(xx,yy,.13);g.add(item);
+ const part=(geometry,color,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geometry,mat(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);item.add(m);return m};
+ const front=(w,h,color,z=.17)=>part(new THREE.BoxGeometry(w,h,.018),color,0,0,z);
+ if(i===0){
+  part(new THREE.SphereGeometry(.17,14,10),p[5],0,0,0,1,1,.9);
+  part(new THREE.CylinderGeometry(.018,.025,.075,7),0x65452c,0,.17,0);
+  const leaf=part(new THREE.SphereGeometry(.065,9,6),0x4d9b49,.055,.19,0,.55,.22,.35);leaf.rotation.z=-.4;
+  part(new THREE.SphereGeometry(.025,8,6),0xffd5a0,-.055,.07,.145);
+ }else if(i===1){
+  part(new THREE.SphereGeometry(.2,14,10),0xd89a50,0,.015,0,1.12,.72,.72);
+  for(let k=-1;k<=1;k++)part(new THREE.BoxGeometry(.025,.13,.018),0xf3d39b,k*.09,.12,.137);
+  part(new THREE.BoxGeometry(.3,.035,.26),0xb97838,0,-.11,0);
+ }else if(i===2){
+  part(new THREE.BoxGeometry(.29,.4,.25),0xf4f8ff,0,-.015,0);
+  front(.2,.23,0x4e9fc0,.135);
+  part(new THREE.CylinderGeometry(.065,.065,.055,10),0xe9f1ed,0,.215,0);
+  part(new THREE.CylinderGeometry(.052,.052,.045,10),0x3b93b4,0,.265,0);
+  part(new THREE.BoxGeometry(.13,.045,.018),0x3b93b4,0,.025,.15);
+ }else if(i===3){
+  part(new THREE.BoxGeometry(.35,.12,.27),0xb78b57,0,-.12,0);
+  for(let k=-1;k<=1;k++)part(new THREE.SphereGeometry(.075,10,8),0xf1dfb4,k*.105,.015,0,1,1.15,1);
+  part(new THREE.BoxGeometry(.36,.035,.28),0x9a7045,0,-.2,0);
+ }else if(i===4){
+  part(new THREE.BoxGeometry(.3,.43,.24),p[5],0,0,0);
+  front(.23,.25,0xffd34d,.132);
+  part(new THREE.BoxGeometry(.31,.055,.25),0xf0b54c,0,.22,0);
+  part(new THREE.BoxGeometry(.18,.035,.02),0x7b4a29,0,.02,.145);
+ }else if(i===5){
+  part(new THREE.CylinderGeometry(.115,.14,.31,12),p[5],0,-.035,0);
+  part(new THREE.CylinderGeometry(.075,.09,.09,12),0x8cbd39,0,.16,0);
+  part(new THREE.CylinderGeometry(.065,.065,.06,10),0xf4f1d8,0,.235,0);
+  front(.13,.1,0xf7f1d9,.14);
+ }else if(i===6){
+  const wedge=part(new THREE.CylinderGeometry(.19,.19,.16,3,1),p[5],0,-.035,0);wedge.rotation.y=Math.PI/6;
+  front(.2,.08,0xffef9b,.105);
+  part(new THREE.SphereGeometry(.018,8,6),0xe9b923,-.08,.07,.09);
+ }else{
+  part(new THREE.BoxGeometry(.32,.39,.25),0x563322,0,0,0);
+  front(.26,.3,0x8b4b2d,.135);
+  part(new THREE.BoxGeometry(.29,.055,.02),0xe9b86a,0,.02,.15);
+  part(new THREE.BoxGeometry(.31,.025,.27),0x3d281f,0,.205,0);
+ }
  items.push(item);
 }
 box(2.62,.34,.12,0x174b3d,0,2.2,-.31,g);
@@ -187,8 +224,16 @@ for(let row=0;row<3;row++){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(2.42,.18),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
  m.position.set(0,.43+(2-row)*.65,.445);g.add(m);tags.push({ctx:t,texture:m.material.map});
 }
-// Shelf feet and subtle aisle floor marker make the rows read clearly from the camera.
-[-1,1].forEach(side=>box(.18,.12,.72,0x4d5b50,side*1.15,.06,.02,g));
+// Shelf feet, metal end caps and reinforced rails add depth to the gondola.
+[-1,1].forEach(side=>{
+ box(.18,.12,.72,0x4d5b50,side*1.15,.06,.02,g);
+ box(.07,2.18,.08,0xd5b97e,side*1.34,1.15,.47,g);
+ box(.12,.1,.84,0x253f38,side*1.14,.12,-.02,g);
+});
+for(let y of [.7,1.35,2.0]){
+ const rail=box(2.5,.025,.035,0xf6d69a,0,y,.49,g);
+ rail.material=new THREE.MeshStandardMaterial({color:0xf6d69a,metalness:.35,roughness:.48});
+}
 return{g,x,z,items,tags}});
 
 function person(c){
